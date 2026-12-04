@@ -157,8 +157,9 @@ and reps are not required, so bodyweight sets count.
 3. Each effective set adds `[weekly_sets.primary_muscle_weight]` (1.0) to every primary muscle and
    `[weekly_sets.secondary_muscle_weight]` (0.5) to every secondary muscle. A muscle listed as both counts as primary only.
 4. One value per muscle and week with at least one contributing set. A missing cell means 0.
-5. Per muscle: total over the weeks shown, and mean = total / weeks shown. The divisor is always
-   `[weekly_sets.default_weeks]` (6), also for a shorter log: two weeks with 3 sets each give 6 / 6 = 1.0. The mean is
+5. Per muscle: total over the weeks shown, and mean = total / weeks shown. The divisor is the number of weeks shown
+   (`[weekly_sets.default_weeks]` = 6 unless the caller asks for another number), also for a shorter log: two weeks with
+   3 sets each give 6 / 6 = 1.0. The mean is
    **defined** rounded to 2 decimals, so it can be quoted exactly.
 6. Trend label, per muscle: last minus first among the weeks in which **this muscle** has a value; `up` if
    > `[weekly_sets.trend_flat_band]` (0.5), `down` if < -0.5, otherwise `flat`. The last week is left out if it is
