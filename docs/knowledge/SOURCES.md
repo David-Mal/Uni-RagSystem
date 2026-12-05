@@ -360,10 +360,10 @@ The internal references are the
 [architecture plan](../milestone2-architecture-and-plan.md), sections 2.5,
 3.4, 4.1-4.2, 5.6 and 5.7, and the [RFC](../../RFC_Heuristic_Load_Fatigue_Analyzer.md),
 sections 1-3. The more specific merged
-[indicator specification v1](../indicator-spec.md) and
+[indicator specification](../indicator-spec.md) (v1.1, PR #101 merged on 2026-12-04) and
 [indicator configuration](../../configs/indicators.yaml) now resolve the numerical
 conventions below. These define project behavior, not external scientific evidence.
-PR #101 remains unmerged and its proposed changes are not adopted.
+Where a document summarizes a rule, the specification text decides.
 
 The plan's Epley and Brzycki equations and repetition cap remain the project
 definitions. Identifying Brzycki's original does not retroactively approve its
