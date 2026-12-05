@@ -34,17 +34,19 @@ settle the ratio's interpretation.
 The project follows
 [indicator specification, section 5](../indicator-spec.md):
 acute means the last seven days, and chronic is the weekly average of the
-preceding 28 days, excluding the acute period. The allowed load metrics are tonnage or RPE-weighted
-tonnage. Report acute load, chronic load and their ratio separately, preserving
-the metric and time windows. The ratio is a descriptive heuristic only, never a
-predictive indicator or a causal conclusion.
+preceding 28 days, excluding the acute period. Relative to `as_of`, acute covers
+days 0-6 and chronic days 7-34. Chronic weekly load is chronic total divided by
+4; weeks without training contribute zero. This is distinct from Nobari's
+three-week uncoupled denominator.
 
-Chronic duration within 21-28 days and normalization to comparable period units
-remain [TO VERIFY]. Do not silently compare a
-weekly total with an unnormalized multi-week total, choose a new smoothing
-method or fill an absent chronic window. Window definitions and aggregation
-belong to the numerical specification, not this synthesis.
+With kilograms `w` and completed repetitions `r`, tonnage is `w * r` and
+RPE-weighted tonnage is `w * r * RPE / 10`. Valid sets exclude warmups and failed
+sets, require positive weight and reported repetitions, and pass any supplied
+allowed-exercise filter. RPE-weighted tonnage excludes sets with missing RPE;
+ordinary tonnage does not. If chronic load is zero, the ratio is undefined with
+`chronic_zero_ratio_undefined`; acute and chronic loads are still reported.
 
-Show the underlying exposures and coverage. Different denominators can alter the
-ratio for identical recent training. No ratio threshold or explanation of
-performance change follows from the ratio alone.
+Report acute load, chronic load and the ratio separately, preserving the metric,
+windows and coverage. The ratio remains a descriptive heuristic, never a
+predictive indicator or causal conclusion. No performance explanation follows
+from the ratio alone.
