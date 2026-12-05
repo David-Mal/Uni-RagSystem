@@ -17,7 +17,7 @@ Final golden generation remains blocked on the requirements below.
 | D4, `src/ingest/` | Real canonical ingestion, explicit matcher, normalization and storage round trips verified |
 | D5, `src/ingest/adapters/opengym.py` | Source contracts and four real synthetic ingestion tests verified |
 | D7, `src/exercises/loader.py` | CLI validates explicit canonical exercise bindings against the real vocabulary |
-| D3 v1, `docs/indicator-spec.md`, `configs/indicators.yaml` | Settled written rules; no production or reference algorithms used |
+| D3 v1.1, `docs/indicator-spec.md`, `configs/indicators.yaml` | Settled written rules; no production or reference algorithms used |
 
 PR #101 is unmerged. Its proposed D3 clarifications are not silently adopted here.
 
@@ -186,7 +186,7 @@ must not be substituted for per-batch validation, final annotations or verificat
 
 ## D3 alignment and evaluation blockers
 
-Merged D3 v1 governs future annotations: warmups and failed sets are excluded from working sets; completed
+Merged D3 v1.1 governs future annotations: warmups and failed sets are excluded from working sets; completed
 failure-type sets remain working sets. History, sessions, RPE coverage and comparable-load checks have analysis-specific
 effects. Acute days 0-6 and preceding chronic days 7-34 with weekly normalization are settled. Missing RPE must not be
 promoted automatically to full abstention. These written rules are not reimplemented as a competing numerical tool.
