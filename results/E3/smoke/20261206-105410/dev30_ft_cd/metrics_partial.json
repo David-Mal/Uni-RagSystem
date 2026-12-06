@@ -1,0 +1,9 @@
+{
+  "n": 30,
+  "json_validity": 1.0,
+  "schema_validity": 1.0,
+  "failure_rate": 0.0,
+  "errors": {},
+  "latency_s_mean": 17.130739640000442,
+  "latency_s_p95": 21.463256900002307
+}

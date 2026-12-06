@@ -1,0 +1,33 @@
+{
+  "run_id": "20261206-105410",
+  "git_commit": "2ae1159053df4346e9658a0c5642947b74b8bcf3",
+  "base_model": "Qwen/Qwen3-1.7B",
+  "train_file": "data/training/train.jsonl",
+  "train_file_sha256": "b2626c3db077787d157c2f7a66efa202a48e559c4bd1e1b9e2e6b5bcb8fe7ba6",
+  "n_train": 500,
+  "train_item_ids_sha256": "2a364b53cb36b3ec5f10aa7cd0c122e85368185beacd1ff0f5bccbb0d79218f3",
+  "class_counts": {
+    "green": 167,
+    "yellow": 166,
+    "red": 167
+  },
+  "unaudited_data": true,
+  "train_loss": 0.27555909906587905,
+  "first_logged_loss": 2.0091896057128906,
+  "last_logged_loss": 0.03179397881031036,
+  "train_seconds": 1012.5,
+  "seconds_per_epoch": 1012.5,
+  "compute_dtype": "torch.float32",
+  "max_memory_mb": 2263,
+  "versions": {
+    "python": "3.11.18",
+    "torch": "2.14.1+cu126",
+    "cuda": "12.6",
+    "transformers": "5.24.1",
+    "peft": "0.22.0",
+    "trl": "1.18.2",
+    "bitsandbytes": "0.50.2",
+    "datasets": "5.2.0",
+    "gpu": "NVIDIA GeForce GTX 1050 Ti"
+  }
+}

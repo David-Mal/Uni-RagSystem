@@ -1,0 +1,9 @@
+adapter: results\E3\smoke\20261206-105410\adapter
+data: data\training\dev.jsonl
+limit: 30
+max_new_tokens: 160
+model: Qwen/Qwen3-1.7B
+out: results\E3\smoke\20261206-105410\dev30_ft_cd
+quant: 4bit
+setup: ft_cd
+train: data\training\train.jsonl

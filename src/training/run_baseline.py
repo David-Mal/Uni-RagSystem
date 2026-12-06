@@ -24,7 +24,13 @@ from typing import Any
 import yaml
 
 from src.schemas import extraction_json_schema
-from src.training.extraction_io import build_prompt, default_exercise_ids, parse_output, pick_fewshot
+from src.training.extraction_io import (
+    build_prompt,
+    default_exercise_ids,
+    parse_output,
+    pick_fewshot,
+    stratified_head,
+)
 
 SETUPS = ("zero_shot", "few_shot", "zero_shot_cd", "few_shot_cd", "ft", "ft_cd")
 """``ft``/``ft_cd`` load a QLoRA adapter (``--adapter``, F6) and use the short fine-tuning prompt."""
@@ -41,12 +47,21 @@ def _git_commit() -> str | None:
         return None
 
 
+def git_dirty() -> bool | None:
+    """True if tracked files differ from ``HEAD`` (the run used uncommitted code), ``None`` without git."""
+    try:
+        cmd = ["git", "status", "--porcelain", "--untracked-files=no"]
+        return bool(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip())
+    except (OSError, subprocess.CalledProcessError):
+        return None
+
+
 def read_jsonl(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
-    """Read JSONL items; refuses golden paths."""
+    """Read JSONL items; refuses golden paths. ``limit`` takes a class-stratified head (``stratified_head``)."""
     if "golden" in {p.lower() for p in path.resolve().parts}:
         raise ValueError("baselines run on dev only; refusing a golden file")
     rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
-    return rows[:limit] if limit else rows
+    return stratified_head(rows, limit) if limit else rows
 
 
 def compute_dtype() -> Any:  # pragma: no cover - needs torch
@@ -130,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     parser.add_argument("--data", type=Path, default=Path("data/training/dev.jsonl"))
     parser.add_argument("--train", type=Path, default=Path("data/training/train.jsonl"), help="few-shot source")
     parser.add_argument("--out", type=Path, required=True)
-    parser.add_argument("--limit", type=int, help="first N items only (smoke runs)")
+    parser.add_argument("--limit", type=int, help="N items, the first ones of each triage class (smoke runs)")
     parser.add_argument("--quant", choices=("none", "4bit"), default="none")
     parser.add_argument("--max-new-tokens", type=int, default=160)
     parser.add_argument("--adapter", type=Path, help="LoRA adapter directory (required for ft / ft_cd)")
@@ -183,18 +198,19 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     }
     (args.out / "metrics_partial.json").write_text(json.dumps(metrics, indent=2), encoding="utf-8")
     (args.out / "config.yaml").write_text(
-        yaml.safe_dump(vars(args) | {"data": str(args.data), "out": str(args.out), "train": str(args.train)}),
+        yaml.safe_dump({k: v.as_posix() if isinstance(v, Path) else v for k, v in vars(args).items()}),
         encoding="utf-8",
     )
     manifest = {
         "git_commit": _git_commit(),
+        "git_dirty": git_dirty(),
         "model": args.model,
         "setup": args.setup,
         "quant": args.quant,
         "decoding": "greedy",
         "data_sha256": _sha256(args.data),
         "few_shot_item_ids": [s["item_id"] for s in shots],
-        "adapter": str(args.adapter) if args.adapter else None,
+        "adapter": args.adapter.as_posix() if args.adapter else None,
         "exercise_vocab_size": len(ids),
         "versions": {
             "python": platform.python_version(),
