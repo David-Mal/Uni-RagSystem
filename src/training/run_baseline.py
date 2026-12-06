@@ -102,22 +102,36 @@ class Generator:  # pragma: no cover - needs the ml group
 
                 om = outlines.from_transformers(model, tok)
                 gen = outlines.Generator(om, JsonSchema(schema_str))
-                self._constrained = lambda p: gen(p, max_new_tokens=max_new_tokens, do_sample=False)
+                self._constrained = lambda prompt, **kwargs: gen(
+                    prompt, max_new_tokens=max_new_tokens, do_sample=False, **kwargs
+                )
             else:  # outlines 0.x
                 om = outlines.models.Transformers(model, tok)
                 gen = outlines.generate.json(om, schema_str, sampler=outlines.samplers.greedy())
-                self._constrained = lambda p: json.dumps(gen(p, max_tokens=max_new_tokens))
 
-    def __call__(self, prompt: str) -> str:
+                def generate_legacy(prompt: str, **kwargs: Any) -> str:
+                    if kwargs:
+                        raise TypeError("Stopping criteria require Outlines 1.x.")
+                    return json.dumps(gen(prompt, max_tokens=max_new_tokens))
+
+                self._constrained = generate_legacy
+
+    def __call__(self, prompt: str, *, stopping_criteria: Any | None = None) -> str:
+        """Generate greedily, optionally using the transformer backend's stopping criteria."""
         import torch
 
+        generation_options = {"stopping_criteria": stopping_criteria} if stopping_criteria is not None else {}
         if self._constrained is not None:
-            out = self._constrained(prompt)
+            out = self._constrained(prompt, **generation_options)
             return out if isinstance(out, str) else json.dumps(out)
         enc = self.tok(prompt, return_tensors="pt").to(self.model.device)
         with torch.no_grad():
             ids = self.model.generate(
-                **enc, max_new_tokens=self.max_new_tokens, do_sample=False, pad_token_id=self.tok.eos_token_id
+                **enc,
+                max_new_tokens=self.max_new_tokens,
+                do_sample=False,
+                pad_token_id=self.tok.eos_token_id,
+                **generation_options,
             )
         return self.tok.decode(ids[0, enc["input_ids"].shape[1] :], skip_special_tokens=True)
 
