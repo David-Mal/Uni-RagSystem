@@ -1,0 +1,31 @@
+base_model: Qwen/Qwen3-1.7B
+batch_size: 1
+epochs: 1
+grad_accum: 8
+gradient_checkpointing: true
+learning_rate: 0.0002
+logging_steps: 5
+lora:
+  alpha: 32
+  dropout: 0.05
+  r: 16
+  target_modules:
+  - q_proj
+  - k_proj
+  - v_proj
+  - o_proj
+  - gate_proj
+  - up_proj
+  - down_proj
+lr_scheduler: cosine
+max_length: 256
+n_train: 500
+output_dir: results/E3/smoke
+quantization:
+  compute_dtype: auto
+  double_quant: true
+  load_in_4bit: true
+  quant_type: nf4
+seed: 13
+train_file: data/training/train.jsonl
+warmup_ratio: 0.05

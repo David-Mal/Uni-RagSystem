@@ -1,0 +1,22 @@
+{
+  "freeze_tag": null,
+  "git_commit": "2ae1159053df4346e9658a0c5642947b74b8bcf3",
+  "git_dirty": true,
+  "gold_is_golden": false,
+  "harness_version": "0.1.0",
+  "inputs": {
+    "exercise_ids": null,
+    "gold": {
+      "path": "results\\E3\\smoke\\20261206-105410\\dev30_ft\\gold.jsonl",
+      "sha256": "f7411b7a383c7f157f19a45dfd7c74d835303870aef190c9aee0aee2628b297c"
+    },
+    "pred": {
+      "path": "results\\E3\\smoke\\20261206-105410\\dev30_ft\\preds.jsonl",
+      "sha256": "09f1bbe8a197d1a2adfc34d3a46fc7d6f563aad129b5cfb09bc74cd48d683b1e"
+    },
+    "pred_b": null
+  },
+  "mode": "score",
+  "schema_version": "v0",
+  "task": "extraction"
+}
