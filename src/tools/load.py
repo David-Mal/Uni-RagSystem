@@ -13,9 +13,10 @@ Implements section 5 of ``docs/indicator-spec.md`` (``days_before = (as_of - set
 - history required: first valid set at days_before >= 34 (the log covers the whole chronic window)
 
 Set validity: warm-ups excluded; failed sets (``failed`` or reps == 0) excluded; sets without reps, without weight or
-with weight 0 (bodyweight) contribute nothing. Every excluded set is counted under its first reason in ``excluded``.
-Metrics: ``tonnage`` = sum(weight_kg * reps). ``rpe_weighted`` = sum(weight_kg * reps * rpe / 10), over sets with RPE
-only; sets without RPE are excluded and counted.
+with weight 0 (bodyweight) contribute nothing. An excluded set is counted under its first reason in ``excluded``, but
+only inside the two windows (0 <= days_before < 35, spec §1.3); sets before day 34 or after ``as_of`` are ignored, not
+counted. Metrics: ``tonnage`` = sum(weight_kg * reps). ``rpe_weighted`` = sum(weight_kg * reps * rpe / 10), over sets
+with RPE only; sets without RPE are excluded and counted. An RPE outside [1, 10] is treated as missing (spec §1.1).
 """
 
 from __future__ import annotations
@@ -35,8 +36,10 @@ from src.tools.common import (
     load_indicator_config,
 )
 
-TOOL_VERSION = "uncoupled_load_analyzer-1.0.0"
+TOOL_VERSION = "uncoupled_load_analyzer-1.1.0"
 Metric = Literal["tonnage", "rpe_weighted"]
+RPE_MIN, RPE_MAX = 1.0, 10.0
+SLACK = 1e-9  # absolute slack on inclusive bounds (spec §1.6)
 
 
 def default_config() -> dict[str, Any]:
@@ -74,6 +77,17 @@ class _Window:
     set_ids: list[str]
 
 
+def valid_rpe(s: SetRow) -> float | None:
+    """The set's RPE, or ``None`` when it is missing or outside [1, 10] (spec §1.1).
+
+    ``CanonicalSet`` accepts 0 <= RPE < 1, so this check is needed even for stored sets.
+    """
+    if s.rpe is None:
+        return None
+    rpe = float(s.rpe)
+    return rpe if RPE_MIN - SLACK <= rpe <= RPE_MAX + SLACK else None
+
+
 def _exclusion_reason(s: SetRow, metric: Metric) -> str | None:
     if s.set_type == "warmup":
         return "warmup"
@@ -83,14 +97,14 @@ def _exclusion_reason(s: SetRow, metric: Metric) -> str | None:
         return "missing_reps"
     if not s.weight_kg:
         return "no_weight"
-    if metric == "rpe_weighted" and s.rpe is None:
+    if metric == "rpe_weighted" and valid_rpe(s) is None:
         return "no_rpe"
     return None
 
 
 def _set_load(s: SetRow, metric: Metric, divisor: float) -> float:
     base = float(s.weight_kg) * int(s.reps)  # type: ignore[arg-type]
-    return base * float(s.rpe) / divisor if metric == "rpe_weighted" else base  # type: ignore[arg-type]
+    return base * valid_rpe(s) / divisor if metric == "rpe_weighted" else base  # type: ignore[operator]
 
 
 def compute_uncoupled_load(
@@ -112,18 +126,22 @@ def compute_uncoupled_load(
     acute_days, chronic_days = int(cfg["acute_days"]), int(cfg["chronic_days"])
     horizon = acute_days + chronic_days
 
-    excluded: dict[str, int] = {}
-    valid: list[SetRow] = []
+    # Sets after a passed as_of are ignored (spec §1.4); with the default as_of no valid set lies after it.
+    rows: list[tuple[SetRow, str | None]] = []
     for s in sets:
+        if as_of is not None and s.workout_ts.date() > as_of:
+            continue
         reason = _exclusion_reason(s, metric)
         if reason is None and allowed_exercise_ids is not None and s.exercise_id not in allowed_exercise_ids:
             reason = "not_allowed"
-        if reason:
-            excluded[reason] = excluded.get(reason, 0) + 1
-        else:
-            valid.append(s)
+        rows.append((s, reason))
+    valid = [s for s, reason in rows if reason is None]
     if not valid:
-        return ToolError(code="no_valid_sets", message=f"no valid sets for metric {metric!r}; excluded: {excluded}")
+        reasons = sorted({reason for _, reason in rows if reason})
+        return ToolError(
+            code="no_valid_sets",
+            message=f"no valid sets for metric {metric!r}; reasons: {', '.join(reasons) or 'no sets'}",
+        )
 
     as_of = as_of or max(s.workout_ts.date() for s in valid)
     first = min(s.workout_ts.date() for s in valid)
@@ -137,24 +155,26 @@ def compute_uncoupled_load(
             ),
         )
 
+    def days_before(s: SetRow) -> int:
+        return (as_of - s.workout_ts.date()).days
+
     acute = _Window(0.0, [])
     chronic = _Window(0.0, [])
-    future = 0
     for s in sorted(valid, key=lambda r: (r.workout_ts, r.set_id)):
-        days_before = (as_of - s.workout_ts.date()).days
-        if days_before < 0:
-            future += 1
-            continue
-        if days_before < acute_days:
+        if 0 <= days_before(s) < acute_days:
             window = acute
-        elif days_before < horizon:
+        elif acute_days <= days_before(s) < horizon:
             window = chronic
         else:
             continue
         window.total += _set_load(s, metric, float(cfg["rpe_divisor"]))
         window.set_ids.append(s.set_id)
-    if future:
-        excluded["after_as_of"] = future
+
+    # Only the sets this indicator looks at are counted (spec §1.3): days 0 to 34 before as_of.
+    excluded: dict[str, int] = {}
+    for s, reason in rows:
+        if reason and 0 <= days_before(s) < horizon:
+            excluded[reason] = excluded.get(reason, 0) + 1
 
     weeks = chronic_days / 7
     chronic_weekly = chronic.total / weeks
