@@ -107,7 +107,8 @@ class ClassifierSignal:                      # implements D9's ModelSignal proto
 
 ## 8. Skeleton and smoke test
 
-`python -m src.training.train_classifier --config configs/classifier_smoke.yaml --smoke` loads 50 stratified items,
+`python -m src.training.train_classifier --config configs/classifier_smoke.yaml --smoke --allow-unaudited` loads 50
+stratified items,
 LoRA-wraps the model, trains a few steps, evaluates on 30 dev items, and writes `metrics.json`, `config.yaml` and
 `run_manifest.json` (library versions, GPU, peak memory, data sha256) under `results/E4/classifier_smoke/<run_id>/`.
 `--model` overrides the base model, e.g. with a tiny model for a pipeline-only check.
@@ -125,4 +126,34 @@ Findings for week 10:
 - 1B in fp32 (~5 GB) does not fit a 4 GB GPU. Train on Colab/Kaggle (T4 16 GB: fp32 weights + fp16 AMP; Ampere+:
   `load_dtype: bfloat16` with bf16 AMP).
 - `meta-llama/Llama-3.2-1B-Instruct` is gated: accept the license and set `HF_TOKEN` before week 10.
+
+## 9. Full run, decision rule and gate wiring (D14)
+
+**Run order** (own Colab/Kaggle account, Llama 3.2 license accepted, `HF_TOKEN` set):
+
+```bash
+python -m src.training.train_classifier --config configs/classifier_smoke.yaml --smoke   # pipeline check on the GPU
+python -m src.training.train_classifier --config configs/classifier_smoke.yaml           # full run, saves the adapter
+python -m src.training.choose_triage_rule results/E4/classifier/<run_id>                 # writes decision.json
+```
+
+- **Audited data only.** Training items need a `data_version` without `unaudited` (leakage audit P4, `train_v1`, #27).
+  The current files have none, so the script refuses them; `--allow-unaudited` exists for pipeline checks and is
+  recorded in the run manifest. Golden paths and items of another pool are refused.
+- **Dev probabilities.** Every run writes `dev_predictions.jsonl`: the class probabilities of `triage_dev` and of the
+  red items of `red_dev` (`red_dev_file` in the config; extractor items, read with `labels.triage_level`).
+- **Decision rule.** `choose_triage_rule` tries argmax and every distinct `p(red)` as `tau_red` on triage_dev + red_dev:
+  red recall >= 0.95 first, then the lowest green false-positive rate, then macro F1. It prints the `decision` block;
+  copy it into the config and commit it **before** any golden run. Ties of the rule go to the more severe class.
+  The report also gives argmax and the chosen rule on triage_dev alone (its class mix is the natural one), with the
+  Wilson interval of red recall.
+- **Qwen variant.** If E3 picks Llama-3.2-3B as the extractor, run the same commands with
+  `configs/classifier_qwen.yaml` (Qwen3-1.7B, same data, hyperparameters and rule selection).
+- **Gate.** `src/gate/classifier.py` builds the signal: `classifier_signal_from_config()` loads the base model and the
+  adapter from `TRIAGE_CLASSIFIER_ADAPTER` or `decision.adapter_dir`, applies the frozen rule, and uses a provisional
+  10 s timeout on CPU until E8 measures it. Without an adapter it returns `None`, so the signal counts as failed and the
+  fail-safe applies. Invalid probabilities, errors and timeouts raise inside `assess`.
+- **Pipeline check (2026-12-07, local CPU).** A one-layer random Llama with a character tokenizer, built offline, ran
+  the smoke run, the full run (adapter saved), `choose_triage_rule` and the gate loader end to end. The numbers of that
+  run mean nothing; it only shows that every file is written and read back.
 
