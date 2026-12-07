@@ -91,8 +91,11 @@ def test_negative_numbers_are_errors(
         ingest_workout_log(write_csv(tuple(values), [tuple(values.values())]), log_id="u", store=store)
 
 
-def test_rpe_out_of_range_is_flagged(store, write_csv: Callable[..., Path], hevy_values: dict[str, str]) -> None:
-    values = dict(hevy_values, rpe="11")
+@pytest.mark.parametrize("rpe", ["11", "0", "0.5"])
+def test_rpe_out_of_range_is_flagged(
+    store, write_csv: Callable[..., Path], hevy_values: dict[str, str], rpe: str
+) -> None:
+    values = dict(hevy_values, rpe=rpe)
     r = ingest_workout_log(write_csv(tuple(values), [tuple(values.values())]), log_id="u", store=store)
     assert [f.code for f in r.flags] == ["implausible_rpe"]
 

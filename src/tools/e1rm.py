@@ -23,7 +23,7 @@ from src.tools.common import (
     load_indicator_config,
 )
 
-TOOL_VERSION = "compute_e1rm_and_drift-1.0.0"
+TOOL_VERSION = "compute_e1rm_and_drift-1.1.0"
 SLACK = 1e-9
 SUMMARY_SESSIONS = 6
 
@@ -59,12 +59,17 @@ class SessionE1rm(BaseModel):
 
 
 class E1rmResult(ToolResult):
-    """e1RM series and trend. ``drift_error`` says why RPE drift is missing; it does not invalidate the rest."""
+    """e1RM series and trend next to RPE drift (spec §2-§3). The two parts fail independently.
+
+    ``e1rm_error`` says why the e1RM part is missing (``insufficient_sessions``): then ``sessions`` is empty and
+    ``trend`` is ``None``. ``drift_error`` says why RPE drift is missing. Neither error invalidates the other part.
+    """
 
     exercise_id: str
     sessions: list[SessionE1rm]
     sessions_used: int
-    trend: Trend
+    trend: Trend | None
+    e1rm_error: ToolError | None = None
     drift_trend: Trend | None = None
     drift_error: ToolError | None = None
     excluded: dict[str, int] = Field(default_factory=dict)
@@ -109,6 +114,13 @@ def _is_failed(s: SetRow) -> bool:
     return s.failed or s.reps == 0
 
 
+def _rpe(s: SetRow) -> float | None:
+    """The set's RPE, or ``None`` when it is missing or outside ``[1, 10]`` (spec §1.1)."""
+    if s.rpe is None or not 1 <= float(s.rpe) <= 10:
+        return None
+    return float(s.rpe)
+
+
 def _trend(value: float, flat: float) -> Trend:
     if value > flat + SLACK:
         return "up"
@@ -127,19 +139,24 @@ def _session_max(sets: Iterable[SetRow], estimate: Callable[[SetRow], float | No
 
 
 def _drift_points(sets: Iterable[SetRow], cfg: Mapping[str, Any]) -> tuple[list[_Point], float] | ToolError:
-    """Session means of RPE at the reference load, and that load (spec §3, steps 1-5)."""
-    valid = [s for s in sets if s.weight_kg and s.rpe is not None]
+    """Session means of RPE at the reference load, and that load (spec §3, steps 1-5).
+
+    Weights are grouped after rounding to 2 decimals only to find the most frequent load; the reference is the heaviest
+    raw weight of that group, and the comparison uses raw weights, so a 5 % bound is exact in both units.
+    """
+    valid = [s for s in sets if s.weight_kg and float(s.weight_kg) > 0 and _rpe(s) is not None]
     if not valid:
         return ToolError(code="rpe_missing", message="no loaded working set with RPE in the window; drift not assessed")
     counts = Counter(round(float(s.weight_kg), 2) for s in valid)  # type: ignore[arg-type]
-    reference = max(counts, key=lambda w: (counts[w], w))
+    group = max(counts, key=lambda w: (counts[w], w))
+    reference = max(float(s.weight_kg) for s in valid if round(float(s.weight_kg), 2) == group)  # type: ignore[arg-type]
     tolerance = float(cfg["load_tolerance"]) * reference + SLACK
     by_day: dict[date, list[SetRow]] = {}
     for s in valid:
         if abs(float(s.weight_kg) - reference) <= tolerance:  # type: ignore[arg-type]
             by_day.setdefault(s.workout_ts.date(), []).append(s)
     points = [
-        _Point(d, sum(float(s.rpe) for s in by_day[d]) / len(by_day[d]), [s.set_id for s in by_day[d]])  # type: ignore[arg-type]
+        _Point(d, sum(_rpe(s) or 0.0 for s in by_day[d]) / len(by_day[d]), [s.set_id for s in by_day[d]])
         for d in sorted(by_day)
     ]
     if len(points) < int(cfg["min_sessions"]):
@@ -151,6 +168,69 @@ def _drift_points(sets: Iterable[SetRow], cfg: Mapping[str, Any]) -> tuple[list[
             ),
         )
     return points, reference
+
+
+def _e1rm_part(
+    epley_points: list[_Point],
+    valid: list[SetRow],
+    adjusted: Callable[[SetRow], float | None],
+    exercise_id: str,
+    bodyweight_kg: float | None,
+    e1rm_cfg: Mapping[str, Any],
+    add: Callable[..., Value],
+    brief: Callable[[Value], dict[str, Any]],
+    summary: dict[str, Any],
+    sessions: list[SessionE1rm],
+) -> Trend:
+    """Values and summary of the e1RM part (spec §2 steps 5-7) once there are enough sessions. Returns the trend."""
+    brzycki_points = {
+        p.day: p
+        for p in _session_max(valid, lambda s: brzycki(float(s.weight_kg), int(s.reps)))  # type: ignore[arg-type]
+    }
+    adjusted_points = {p.day: p for p in _session_max(valid, adjusted)}
+    recent: list[dict[str, Any]] = []
+    for p in epley_points:
+        ep = add("e1rm_epley", p.value, "kg", "max over session sets of weight_kg*(1+reps/30)", p.set_ids)
+        bp = brzycki_points[p.day]
+        bv = add("e1rm_brzycki", bp.value, "kg", "max over session sets of weight_kg*36/(37-reps)", bp.set_ids)
+        ap = adjusted_points.get(p.day)
+        av = None
+        if ap is not None:
+            formula = "max over session sets of weight_kg*(1+(reps+10-rpe)/30)"
+            av = add("e1rm_rpe_adjusted", ap.value, "kg", formula, ap.set_ids)
+        sessions.append(
+            SessionE1rm(
+                date=p.day, epley=ep.value_id, brzycki=bv.value_id, rpe_adjusted=av.value_id if av is not None else None
+            )
+        )
+        recent.append({"date": p.day.isoformat(), "epley": brief(ep)})
+
+    epley_ids = [i for p in epley_points for i in p.set_ids]
+    slope = ols_slope_per_week([(p.day, p.value) for p in epley_points])
+    mean = sum(p.value for p in epley_points) / len(epley_points)
+    trend = _trend(100 * slope / mean, float(e1rm_cfg["flat_pct_per_week"]))
+    slope_value = add("e1rm_slope", slope, "kg/week", "OLS slope of session Epley e1RM against weeks", epley_ids)
+    count = add("e1rm_sessions", len(epley_points), "sessions", "count of sessions with a valid set", epley_ids)
+    summary.update(
+        {
+            "e1rm_trend": trend,
+            "e1rm_slope": brief(slope_value),
+            "flat_band_pct_per_week": e1rm_cfg["flat_pct_per_week"],
+            "sessions_used": brief(count),
+            "recent_sessions": recent[-SUMMARY_SESSIONS:],
+        }
+    )
+    if bodyweight_kg is not None:
+        last = epley_points[-1]
+        relative = add(
+            "relative_strength",
+            last.value / bodyweight_kg,
+            None,
+            "latest session Epley e1RM / bodyweight_kg",
+            last.set_ids,
+        )
+        summary["relative_strength"] = brief(relative)
+    return trend
 
 
 def compute_e1rm_and_drift(
@@ -165,8 +245,9 @@ def compute_e1rm_and_drift(
 ) -> E1rmResult | ToolError:
     """Estimated 1RM per session, its weekly trend, and RPE drift at comparable load for one exercise.
 
-    Returns ``ToolError`` for ``unknown_exercise``, ``invalid_bodyweight`` or ``insufficient_sessions``. Missing or
-    insufficient RPE only sets ``drift_error``. Pass the run's ``ids`` so that value ids stay unique across tools.
+    Returns ``ToolError`` only for ``invalid_bodyweight`` and ``unknown_exercise``. Fewer than 4 e1RM sessions sets
+    ``e1rm_error`` and drift is still computed; missing or insufficient RPE sets ``drift_error`` (spec §2 step 4, §3).
+    Pass the run's ``ids`` so that value ids stay unique across tools.
     """
     cfg = dict(config) if config is not None else load_indicator_config()
     e1rm_cfg, drift_cfg = cfg["e1rm"], cfg["drift"]
@@ -206,25 +287,13 @@ def compute_e1rm_and_drift(
             valid.append(s)
 
     def adjusted(s: SetRow) -> float | None:
-        if s.rpe is None:
+        rpe = _rpe(s)
+        if rpe is None:
             return None
-        rtf = reps_to_failure(int(s.reps), float(s.rpe))  # type: ignore[arg-type]
+        rtf = reps_to_failure(int(s.reps), rpe)  # type: ignore[arg-type]
         return epley(float(s.weight_kg), rtf) if rtf <= float(e1rm_cfg["max_reps"]) + SLACK else None  # type: ignore[arg-type]
 
     epley_points = _session_max(valid, lambda s: epley(float(s.weight_kg), int(s.reps)))  # type: ignore[arg-type]
-    if len(epley_points) < int(e1rm_cfg["min_sessions"]):
-        return ToolError(
-            code="insufficient_sessions",
-            message=(
-                f"{len(epley_points)} sessions with valid sets of {exercise_id} in the last "
-                f"{cfg['window']['analysis_weeks']} weeks; {e1rm_cfg['min_sessions']} needed; excluded sets: {excluded}"
-            ),
-        )
-    brzycki_points = {
-        p.day: p for p in _session_max(valid, lambda s: brzycki(float(s.weight_kg), int(s.reps)))  # type: ignore[arg-type]
-    }
-    adjusted_points = {p.day: p for p in _session_max(valid, adjusted)}
-
     used = {k: cfg[k] for k in ("window", "e1rm", "drift")}
     chash = config_hash({**used, "exercise_id": exercise_id, "as_of": str(end), "bodyweight_kg": bodyweight_kg})
     values: list[Value] = []
@@ -246,45 +315,23 @@ def compute_e1rm_and_drift(
         number = round(v.value, decimals) if isinstance(v.value, float) else v.value
         return {"value_id": v.value_id, "value": number, "unit": v.unit}
 
+    summary: dict[str, Any] = {"exercise_id": exercise_id, "as_of": end.isoformat() if end else None}
     sessions: list[SessionE1rm] = []
-    recent: list[dict[str, Any]] = []
-    for p in epley_points:
-        ep = add("e1rm_epley", p.value, "kg", "max over session sets of weight_kg*(1+reps/30)", p.set_ids)
-        bp = brzycki_points[p.day]
-        bv = add("e1rm_brzycki", bp.value, "kg", "max over session sets of weight_kg*36/(37-reps)", bp.set_ids)
-        ap = adjusted_points.get(p.day)
-        av = None
-        if ap is not None:
-            formula = "max over session sets of weight_kg*(1+(reps+10-rpe)/30)"
-            av = add("e1rm_rpe_adjusted", ap.value, "kg", formula, ap.set_ids)
-        sessions.append(
-            SessionE1rm(
-                date=p.day, epley=ep.value_id, brzycki=bv.value_id, rpe_adjusted=av.value_id if av is not None else None
-            )
+    trend: Trend | None = None
+    e1rm_error: ToolError | None = None
+    if len(epley_points) < int(e1rm_cfg["min_sessions"]):
+        e1rm_error = ToolError(
+            code="insufficient_sessions",
+            message=(
+                f"{len(epley_points)} sessions with valid sets of {exercise_id} in the last "
+                f"{cfg['window']['analysis_weeks']} weeks; {e1rm_cfg['min_sessions']} needed; e1RM trend not assessed"
+            ),
         )
-        recent.append({"date": p.day.isoformat(), "epley": brief(ep)})
-
-    epley_ids = [i for p in epley_points for i in p.set_ids]
-    slope = ols_slope_per_week([(p.day, p.value) for p in epley_points])
-    mean = sum(p.value for p in epley_points) / len(epley_points)
-    trend = _trend(100 * slope / mean, float(e1rm_cfg["flat_pct_per_week"]))
-    slope_value = add("e1rm_slope", slope, "kg/week", "OLS slope of session Epley e1RM against weeks", epley_ids)
-    count = add("e1rm_sessions", len(epley_points), "sessions", "count of sessions with a valid set", epley_ids)
-    summary: dict[str, Any] = {
-        "exercise_id": exercise_id,
-        "as_of": end.isoformat() if end else None,
-        "e1rm_trend": trend,
-        "e1rm_slope": brief(slope_value),
-        "flat_band_pct_per_week": e1rm_cfg["flat_pct_per_week"],
-        "sessions_used": brief(count),
-        "recent_sessions": recent[-SUMMARY_SESSIONS:],
-    }
-    if bodyweight_kg is not None:
-        last = epley_points[-1]
-        relative = add(
-            "relative_strength", last.value / bodyweight_kg, None, "latest session Epley e1RM / bodyweight_kg", last.set_ids
+        summary["e1rm"] = {"not_assessed": e1rm_error.code, "sessions_used": len(epley_points)}
+    else:
+        trend = _e1rm_part(
+            epley_points, valid, adjusted, exercise_id, bodyweight_kg, e1rm_cfg, add, brief, summary, sessions
         )
-        summary["relative_strength"] = brief(relative)
 
     drift = _drift_points(working, drift_cfg)
     drift_error: ToolError | None = None
@@ -305,7 +352,13 @@ def compute_e1rm_and_drift(
             f"OLS slope of session mean RPE at {reference:g} kg +-{tolerance:g}% against weeks",
             drift_ids,
         )
-        rv = add("drift_reference_load", reference, "kg", "most frequent weight among sets with RPE", drift_ids)
+        rv = add(
+            "drift_reference_load",
+            reference,
+            "kg",
+            "heaviest raw weight of the most frequent weight (2 decimals) among loaded sets with RPE 1-10",
+            drift_ids,
+        )
         nv = add("drift_sessions", len(points), "sessions", "count of sessions with a comparable set", drift_ids)
         summary["rpe_drift"] = {
             "trend": drift_trend,
@@ -324,6 +377,7 @@ def compute_e1rm_and_drift(
         sessions=sessions,
         sessions_used=len(epley_points),
         trend=trend,
+        e1rm_error=e1rm_error,
         drift_trend=drift_trend,
         drift_error=drift_error,
         excluded=excluded,
