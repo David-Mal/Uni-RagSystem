@@ -37,6 +37,23 @@ sufficiency:
   max_gap_days: 14
   min_matched_exercises: 1
 
+# Hypothesis rules (spec §8). Starting values: tuned on dev only, frozen with the golden logs.
+hypotheses:
+  volume_supported_below: 4.0
+  volume_weak_below: 8.0
+  volume_min_logged_weeks: 4
+  stagnation_min_sessions_supported: 6
+  spike_supported_ratio: 1.5
+  spike_weak_ratio: 1.3
+  frequency_supported_gap_days: 10
+  frequency_weak_gap_days: 8
+  quality_flags: [unit_mix, implausible_weight, implausible_rpe, duplicate_set]
+  confounder_recent_days: 14
+  confounder_terms:
+    sleep_loss: [slept badly, slept poorly, bad sleep, poor sleep, no sleep, little sleep, short sleep, barely slept, sleep deprived, insomnia]
+    illness: [got sick, been sick, feeling sick, was sick, ill, illness, flu, fever, a cold, covid, infection]
+    travel: [travel, travelling, traveling, trip, flight, jet lag, jetlag, hotel gym, on vacation, on holiday]
+
 verifier:
   load_abs: 0.5
   load_rel: 0.01
