@@ -45,6 +45,14 @@ def error(*sets: CanonicalSet, exercise: str = SQUAT, **kw: Any) -> ToolError:
     return result
 
 
+def e1rm_error(*sets: CanonicalSet, **kw: Any) -> ToolError:
+    """The e1RM part's error; the tool still returns a result with the drift part next to it (spec §2 step 4)."""
+    result = run(*sets, **kw)
+    assert result.e1rm_error is not None and result.trend is None and result.sessions == []
+    assert not series(result, "e1rm_epley") and not series(result, "e1rm_slope")
+    return result.e1rm_error
+
+
 def series(result: E1rmResult, name: str) -> list[float]:
     return [v.value for v in result.values if v.name == name]  # type: ignore[misc]
 
@@ -118,13 +126,13 @@ def test_rpe_adjusted_series_has_its_own_points() -> None:
 
 
 def test_three_sessions_are_not_enough() -> None:
-    e = error(*WEEKLY[:3])
+    e = e1rm_error(*WEEKLY[:3])
     assert e.code == "insufficient_sessions" and e.message.startswith("3 sessions")
 
 
 def test_two_workouts_on_one_day_are_one_session() -> None:
     late = make_set(14, 100, 5).model_copy(update={"workout_ts": DAY0 + timedelta(days=14, hours=3)})
-    assert error(*WEEKLY[:3], late).code == "insufficient_sessions"
+    assert e1rm_error(*WEEKLY[:3], late).code == "insufficient_sessions"
 
 
 def test_window_keeps_day_41_and_drops_day_42() -> None:
@@ -136,7 +144,7 @@ def test_window_keeps_day_41_and_drops_day_42() -> None:
 def test_as_of_is_the_last_working_set_of_the_whole_log() -> None:
     other = make_set(60, 50, 5, exercise_id="Other", exercise_name_raw="Other")
     warmup = other.model_copy(update={"set_type": SetType.WARMUP})
-    assert error(*WEEKLY, other).code == "insufficient_sessions"  # 60 - 21 = 39, only day 21 is in the window
+    assert e1rm_error(*WEEKLY, other).code == "insufficient_sessions"  # 60 - 21 = 39, only day 21 is in the window
     assert run(*WEEKLY, warmup).sessions_used == 4  # a warm-up does not move as_of
     assert run(*WEEKLY, other, as_of=date(2026, 11, 23)).sessions_used == 4
 
@@ -147,7 +155,15 @@ def test_unknown_exercise() -> None:
 
 
 def test_exercise_with_only_warmups() -> None:
-    assert error(make_set(0, 60, 5, set_type="warmup")).code == "insufficient_sessions"
+    assert e1rm_error(make_set(0, 60, 5, set_type="warmup")).code == "insufficient_sessions"
+
+
+def test_sets_only_after_as_of_give_both_part_errors() -> None:
+    # spec §1.7: the exercise has sets, so it is not unknown; its window is empty
+    r = run(*WEEKLY, as_of=date(2026, 11, 1))
+    assert r.e1rm_error is not None and r.e1rm_error.code == "insufficient_sessions"
+    assert r.drift_error is not None and r.drift_error.code == "rpe_missing"
+    assert r.values == [] and r.summary["e1rm"] == {"not_assessed": "insufficient_sessions", "sessions_used": 0}
 
 
 def test_relative_strength() -> None:
@@ -209,6 +225,57 @@ def test_drift_reference_tie_takes_the_heavier_load() -> None:
     sets = [make_set(7 * i, w, 5, rpe=8) for i, w in enumerate((80, 80, 100, 100))]
     r = run(*sets)
     assert r.drift_error is not None and "100 kg" in r.drift_error.message
+
+
+def test_drift_is_reported_next_to_the_e1rm_error() -> None:
+    # #5 item 3: four weekly sessions of 60 x 12, all reps > 10, so no e1RM session (0 < 4)
+    sets = [make_set(7 * i, 60, 12, rpe=r) for i, r in enumerate((7, 7.5, 8, 8.5))]
+    r = run(*sets)
+    assert r.e1rm_error is not None and r.e1rm_error.code == "insufficient_sessions"
+    assert r.e1rm_error.message.startswith("0 sessions") and r.excluded["reps_gt_max"] == 4
+    # drift: x = 0, 1, 2, 3, y = 7, 7.5, 8, 8.5; numerator 2.5, denominator 5
+    assert one(r, "rpe_drift_slope").value == pytest.approx(0.5)
+    assert r.drift_error is None and r.drift_trend == "up"
+    assert one(r, "drift_reference_load").value == 60 and one(r, "drift_sessions").value == 4
+    assert r.summary["rpe_drift"]["trend"] == "up" and r.summary["e1rm"]["not_assessed"] == "insufficient_sessions"
+
+
+LB = 0.45359237
+
+
+def test_drift_compares_raw_pound_loads_inclusively() -> None:
+    # #5 item 1: reference 100 lb = 45.359237 kg (3 sets), 5 % = 2.26796185 kg. 95 lb = 43.09127515 kg and
+    # 105 lb = 47.62719885 kg are both exactly 5 lb = 2.26796185 kg away, so both count. Rounding the reference to
+    # 45.36 first would drop 95 lb (2.26872485 > 2.268) and leave 3 sessions.
+    sets = [
+        make_set(0, 100 * LB, 5, rpe=7, source_unit="lb"),
+        make_set(7, 105 * LB, 5, rpe=7.5, source_unit="lb"),
+        make_set(14, 100 * LB, 5, rpe=8, source_unit="lb"),
+        make_set(14, 100 * LB, 5, rpe=8, source_unit="lb"),
+        make_set(21, 95 * LB, 5, rpe=8.5, source_unit="lb"),
+    ]
+    r = run(*sets)
+    assert r.drift_error is None and one(r, "drift_sessions").value == 4
+    # means 7, 7.5, 8, 8.5 -> slope 0.5 RPE/week
+    assert one(r, "rpe_drift_slope").value == pytest.approx(0.5)
+    assert one(r, "drift_reference_load").value == pytest.approx(45.359237, abs=1e-12)
+
+
+def test_drift_reference_is_the_heaviest_raw_weight_of_its_group() -> None:
+    # 100.001 and 99.999 round to the same group 100.0; the reference is the heavier raw weight, 100.001
+    sets = [make_set(7 * i, w, 5, rpe=8) for i, w in enumerate((99.999, 100.001, 99.999, 100.001))]
+    assert one(run(*sets), "drift_reference_load").value == 100.001
+
+
+def test_rpe_outside_one_to_ten_is_missing() -> None:
+    # spec §1.1: RPE 0 is treated as missing, in drift and in the RPE-adjusted series
+    zero = [make_set(7 * i, 100, 5, rpe=0) for i in range(4)]
+    r = run(*zero)
+    assert r.drift_error is not None and r.drift_error.code == "rpe_missing"
+    assert series(r, "e1rm_rpe_adjusted") == []
+    # RPE 1 is inside: rtf = 5 + 9 = 14 > 10, so still no adjusted point, but drift has its 4 sessions
+    one_rpe = [make_set(7 * i, 100, 5, rpe=1) for i in range(4)]
+    assert one(run(*one_rpe), "drift_sessions").value == 4
 
 
 def test_drift_has_no_reps_limit() -> None:

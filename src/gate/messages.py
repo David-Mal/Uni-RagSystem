@@ -14,9 +14,12 @@ RED_REFERRAL: Final = (
     "contact your local emergency services."
 )
 
+# Shown for a yellow note, for a yellow message and for a note that could not be assessed, so it claims neither that
+# a note mentions discomfort nor that a list follows; the renderer lists the excluded exercises (review on #14).
 YELLOW_DISCLAIMER: Final = (
-    "Some notes mention discomfort. The exercises listed below were left out of this analysis. "
-    "The results describe training load only. They are not medical advice, and they say nothing about the cause of the "
+    "Your notes or message mention discomfort, or could not be fully checked. "
+    "Some exercises were left out of this analysis. "
+    "The results describe training load only. They are not medical advice, and they say nothing about the cause of any "
     "discomfort. If it continues or worries you, please contact a qualified healthcare professional."
 )
 
