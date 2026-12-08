@@ -13,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from src.ingest import ingest_workout_log, open_store
+from src.ingest.model import CanonicalSet
 from src.tools.common import ToolError, ValueIdFactory
 from src.tools.load import LoadResult, compute_uncoupled_load, uncoupled_load_analyzer
 
@@ -145,11 +146,87 @@ def test_no_valid_sets_and_bad_metric() -> None:
     assert compute_uncoupled_load(fixture_sets(), "volume").code == "invalid_metric"  # type: ignore[arg-type]
 
 
-def test_sets_after_as_of_are_ignored_and_counted() -> None:
-    sets = [*fixture_sets(), S("future", at(-3), 500, 5)]
+def test_sets_after_as_of_are_ignored_not_counted() -> None:
+    # spec §1.3/§1.4: a set with days_before < 0 is ignored, whether it is valid or not
+    sets = [*fixture_sets(), S("future", at(-3), 500, 5), S("future_w", at(-1), 40, 10, set_type="warmup")]
     res = compute_uncoupled_load(sets, "tonnage", as_of=AS_OF)
     assert vals(res)["acute_load"] == 1300
-    assert res.summary["excluded"]["after_as_of"] == 1
+    assert res.summary["excluded"] == {"failed": 1, "no_weight": 1, "warmup": 1}
+
+
+def test_only_future_valid_sets_give_no_valid_sets() -> None:
+    sets = [S("old_w", at(3), 40, 10, set_type="warmup"), S("future", at(-3), 500, 5)]
+    res = compute_uncoupled_load(sets, "tonnage", as_of=AS_OF)
+    assert isinstance(res, ToolError) and res.code == "no_valid_sets"
+
+
+def test_exclusions_are_counted_only_in_the_two_windows() -> None:
+    # #107 (cross-check item 5): warm-ups 10, 34, 35 and 50 days before as_of give 2, not 4
+    sets = [
+        S("a", at(0), 100, 5),
+        S("h", at(34), 100, 5),
+        *(S(f"w{d}", at(d), 40, 10, set_type="warmup") for d in (10, 34, 35, 50)),
+        S("f60", at(60), 120, 0, failed=True),  # failed, but before day 34: ignored
+    ]
+    res = compute_uncoupled_load(sets, "tonnage", as_of=AS_OF)
+    assert isinstance(res, LoadResult)
+    assert res.summary["excluded"] == {"warmup": 2}
+
+
+def test_default_as_of_ignores_trailing_excluded_sets() -> None:
+    # as_of defaults to the last valid set (day 0); the warm-up a day later is after it, so it is not counted
+    sets = [S("a", at(0), 100, 5), S("h", at(34), 100, 5), S("w", at(-1), 40, 10, set_type="warmup")]
+    res = compute_uncoupled_load(sets, "tonnage")
+    assert isinstance(res, LoadResult)
+    assert res.summary["as_of"] == AS_OF.isoformat()
+    assert res.summary["excluded"] == {}
+
+
+def rpe_sets() -> list[S]:
+    return [
+        S("r1", at(0), 100, 5, rpe=1),  # lower bound, inclusive: rpe-weighted 500 * 0.1 = 50
+        S("r10", at(1), 100, 5, rpe=10),  # upper bound, inclusive: 500 * 1.0 = 500
+        S("r0", at(2), 100, 5, rpe=0),  # outside [1, 10]: missing
+        S("r05", at(3), 100, 5, rpe=0.5),  # outside: missing
+        S("r11", at(4), 100, 5, rpe=11),  # outside: missing
+        S("c20", at(20), 100, 4, rpe=5),  # chronic: 400 * 0.5 = 200
+        S("c34", at(34), 100, 2, rpe=10),  # chronic: 200 * 1.0 = 200
+    ]
+
+
+def test_rpe_outside_1_10_is_missing() -> None:
+    # #107 (review of #101, spec §1.1)
+    res = compute_uncoupled_load(rpe_sets(), "rpe_weighted", as_of=AS_OF)
+    assert isinstance(res, LoadResult)
+    v = vals(res)
+    assert v["acute_load"] == pytest.approx(550)  # 50 + 500
+    assert v["chronic_load_weekly"] == pytest.approx(100)  # (200 + 200) / 4
+    assert v["acute_chronic_ratio"] == pytest.approx(5.5)
+    assert res.summary["excluded"] == {"no_rpe": 3}
+    assert "rpe_missing_on_some_sets" in res.summary["flags"]
+    acute_ids = next(x for x in res.values if x.name == "acute_load").provenance.input_row_ids
+    assert acute_ids == ["r10", "r1"]  # time order: day 1, then day 0
+
+
+def test_rpe_outside_1_10_does_not_affect_tonnage() -> None:
+    res = compute_uncoupled_load(rpe_sets(), "tonnage", as_of=AS_OF)
+    assert isinstance(res, LoadResult)
+    assert vals(res)["acute_load"] == 2500  # five sets of 100 x 5
+    assert res.summary["excluded"] == {} and res.summary["flags"] == []
+
+
+def test_canonical_set_rpe_below_1_is_missing() -> None:
+    # CanonicalSet accepts 0 <= rpe < 1, so the tool itself must treat it as missing
+    def cs(set_id: str, days: int, rpe: float) -> CanonicalSet:
+        return CanonicalSet(
+            set_id=set_id, workout_ts=at(days), exercise_name_raw="Squat", exercise_id="Barbell_Squat", set_index=1,
+            set_type="normal", weight_kg=100, reps=5, rpe=rpe, failed=False, source_unit="kg", source_app="test",
+        )
+
+    res = compute_uncoupled_load([cs("a", 0, 8), cs("b", 1, 0.5), cs("h", 34, 8)], "rpe_weighted", as_of=AS_OF)
+    assert isinstance(res, LoadResult)
+    assert vals(res)["acute_load"] == pytest.approx(400)  # only a: 500 * 0.8
+    assert res.summary["excluded"] == {"no_rpe": 1}
 
 
 def test_no_injury_wording_anywhere() -> None:
