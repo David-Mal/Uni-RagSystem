@@ -5,9 +5,13 @@ Original-source access and provenance observations below were made by the AI
 assistant on **2026-11-24**. The user also reported an additional independent
 AI-assisted source audit dated **2026-11-24**, recorded separately below.
 Neither AI-assisted audit constitutes human verification or non-author review.
-David's actual PR review is recorded separately below. No original-source human
-verifier is recorded. Filip George Bumbar must personally read and confirm every
-active citation before it is approved. Keep these drafts outside the approved corpus.
+David's actual PR review is recorded separately below. Filip George Bumbar
+explicitly confirmed that he personally verified all six active original sources
+on **2026-11-30**: original article content, attributed scientific claims,
+bibliographic information and article-level licenses. This records the author's
+reported human verification, not an AI-generated verification result. Independent
+non-author review, historical-reference treatment and final corpus approval remain
+pending. Keep these drafts outside the approved corpus.
 
 All synthesis prose is newly written. No paper passages, tables or figures are
 reproduced. License statements apply to the identified source versions, not
@@ -17,14 +21,17 @@ automatically to other copies.
 
 Active means selected supporting evidence for the drafts, **not human-approved
 corpus content**. Only the following six keys occur in synthesis front matter
-and inline citations. Each consulted version has an explicit CC BY 4.0 notice;
-Filip's personal confirmation remains pending.
+and inline citations. Each consulted version has an explicit CC BY 4.0 notice.
+Filip George Bumbar's author-reported personal verification of all six active
+sources was completed on **2026-11-30**. This does not complete the independent
+non-author review or approve the drafts for the corpus.
 
 In the source records, **Human verification** and **Verified by** refer to reading
 the original source, checking its attributed claims and inspecting its article-level
 license notice. David's metadata review does not complete those checks. The
-original access dates and version-specific license observations below are retained;
-this specification-alignment revision does not claim new article access.
+original access dates and version-specific license observations below are retained.
+This update records the author's 2026-11-30 confirmation without claiming a fresh
+article inspection by the AI assistant.
 
 | Synthesis | Active citation keys |
 |---|---|
@@ -58,6 +65,19 @@ Issue #24 originally required the non-author citation recheck before merging.
 PR #78 merged with those original-source checks explicitly outstanding; merge
 status does not retrospectively complete that requirement.
 
+## David's PR #104 review - 2026-12-05
+
+David approved [PR #104](https://github.com/David-Mal/Uni-RagSystem/pull/104)
+after checking the five drafts against D3 v1.1 and reporting passing RAG, eval
+and development-span checks. He identified the raw-reference clarification in
+syn03 and the frequency coverage gap pending Patrick's syn06 (issue #23).
+The present revision corrects the raw-reference wording and aligns the project
+summaries with D12; it does not claim that his earlier approval covers this new
+text. His review explicitly left the original-source recheck to Patrick in
+[issue #108](https://github.com/David-Mal/Uni-RagSystem/issues/108).
+Fresh independent review of all five final documents and at least three active
+original sources remains pending. No corpus approval follows from the PR merge.
+
 ## Additional AI-assisted source audit - 2026-11-24
 
 **Provenance:** an additional independent AI-assisted audit reported by the user,
@@ -82,8 +102,10 @@ five drafts or reactivate Richens. Its version-specific notices remain separate;
 the audit does not establish relicensing of the archived article. The active
 open alternatives remove the need to obtain restricted originals for the current
 supporting claims, but do not approve any draft for the corpus. Human verification
-and the required non-author review remain pending. Lolli and Impellizzeri remain
-historical mandatory references until the team confirms their replacement.
+and non-author review were pending at the time of that 2026-11-24 audit. The author's
+later 2026-11-30 verification is recorded here; independent non-author review remains
+pending. Lolli and Impellizzeri remain historical mandatory references until the
+team confirms their replacement.
 
 ## Historical references (not active evidence)
 
@@ -118,7 +140,11 @@ satisfies the original issue's named-reference requirement before closure.
 - **Used in:** syn01. Check methods section 2.1, discussion section 4 and
   limitations section 4.2: weekly sets per exercise, strength outcomes,
   group-level dose response and the restricted participant evidence.
-- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+- **Human verification:** completed (author-reported).
+  **Verified by:** Filip George Bumbar. **Verification date:** 2026-11-30.
+  **Confirmed scope:** original article content, attributed scientific claims,
+  bibliographic information and article-level licenses.
+  **Independent non-author review:** pending [TO VERIFY].
 
 ### richens2014
 
@@ -158,7 +184,11 @@ satisfies the original issue's named-reference requirement before closure.
 - **Used in:** syn03. Check sections 3.1-3.2 and 4.1.1, including Figure 4:
   perceived reserve, RPE correspondence, and the distinction between fatigue
   and other performance variation.
-- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+- **Human verification:** completed (author-reported).
+  **Verified by:** Filip George Bumbar. **Verification date:** 2026-11-30.
+  **Confirmed scope:** original article content, attributed scientific claims,
+  bibliographic information and article-level licenses.
+  **Independent non-author review:** pending [TO VERIFY].
 
 ### plotkin2022
 
@@ -176,7 +206,11 @@ satisfies the original issue's named-reference requirement before closure.
 - **Used in:** syn04. Check Abstract, Resistance training procedures, Results
   and Discussion: load versus repetition progression, the eight-week design,
   and uncertainty in outcome differences.
-- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+- **Human verification:** completed (author-reported).
+  **Verified by:** Filip George Bumbar. **Verification date:** 2026-11-30.
+  **Confirmed scope:** original article content, attributed scientific claims,
+  bibliographic information and article-level licenses.
+  **Independent non-author review:** pending [TO VERIFY].
 
 ### simonsen2025
 
@@ -201,7 +235,11 @@ satisfies the original issue's named-reference requirement before closure.
   Discussion and implications for context-dependent estimation limits.
   References 11 and 13 are secondary historical citations, not evidence of
   access to their originals.
-- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+- **Human verification:** completed (author-reported).
+  **Verified by:** Filip George Bumbar. **Verification date:** 2026-11-30.
+  **Confirmed scope:** original article content, attributed scientific claims,
+  bibliographic information and article-level licenses.
+  **Independent non-author review:** pending [TO VERIFY].
 
 ### nobari2022
 
@@ -218,7 +256,11 @@ satisfies the original issue's named-reference requirement before closure.
   Calculations of Training Indexes and copyright notice were inspected.
 - **Used in:** syn05, coupled/uncoupled definitions and monitoring methods.
   Its session-RPE/GPS soccer context is not the project's tonnage method.
-- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+- **Human verification:** completed (author-reported).
+  **Verified by:** Filip George Bumbar. **Verification date:** 2026-11-30.
+  **Confirmed scope:** original article content, attributed scientific claims,
+  bibliographic information and article-level licenses.
+  **Independent non-author review:** pending [TO VERIFY].
 
 ### zouhal2021
 
@@ -235,7 +277,11 @@ satisfies the original issue's named-reference requirement before closure.
 - **Used in:** syn05, methodological controversy and limitations involving load
   measures and time windows. It summarizes debate and other studies; it does not
   provide a new experiment or replace the original methodological publications.
-- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+- **Human verification:** completed (author-reported).
+  **Verified by:** Filip George Bumbar. **Verification date:** 2026-11-30.
+  **Confirmed scope:** original article content, attributed scientific claims,
+  bibliographic information and article-level licenses.
+  **Independent non-author review:** pending [TO VERIFY].
 
 ### lolli2019
 
@@ -301,8 +347,9 @@ These records document the investigation; they are **not approved corpus
 sources** and are not added to synthesis `citation_keys`. Bibliographic
 identification, AI inspection of content, license clearance and human verification
 are separate checks. Their purchase or original-source clearance is not required
-for the current active-source synthesis; Filip instead verifies the consulted
-Simonsen equation table and its secondary citations.
+for the current active-source synthesis. Filip's author-reported verification of
+the active Simonsen source is recorded above; its equation table and secondary
+citations do not establish verification of the historical originals.
 
 ### brzycki1993
 
@@ -359,11 +406,15 @@ chart; original metadata and content remain [TO VERIFY].
 The internal references are the
 [architecture plan](../milestone2-architecture-and-plan.md), sections 2.5,
 3.4, 4.1-4.2, 5.6 and 5.7, and the [RFC](../../RFC_Heuristic_Load_Fatigue_Analyzer.md),
-sections 1-3. The more specific merged
-[indicator specification](../indicator-spec.md) (v1.1, PR #101 merged on 2026-12-04) and
-[indicator configuration](../../configs/indicators.yaml) now resolve the numerical
-conventions below. These define project behavior, not external scientific evidence.
-Where a document summarizes a rule, the specification text decides.
+sections 1-3. The authoritative
+[indicator specification](../indicator-spec.md) is now **v1.2**: D3 v1.1 from
+[merged PR #101](https://github.com/David-Mal/Uni-RagSystem/pull/101), plus D12
+section 8 from [merged PR #131](https://github.com/David-Mal/Uni-RagSystem/pull/131).
+The [indicator configuration](../../configs/indicators.yaml) supplies its current
+thresholds. These are project behavior and evidence rules, not external scientific
+findings. Where a synthesis summarizes a rule, the specification text decides.
+Hypothesis thresholds are specified starting values, tuned on dev only and frozen
+with the golden logs; they are not universal training minima or causal evidence.
 
 The plan's Epley and Brzycki equations and repetition cap remain the project
 definitions. Identifying Brzycki's original does not retroactively approve its
@@ -372,39 +423,58 @@ lead. The consulted open Simonsen table provides secondary support with its
 rounded coefficients recorded above. Historical coefficient differences do not
 change project definitions or require a new numerical decision in Fi3.
 
-### Resolved in merged D3 v1
+### Resolved indicator definitions - D3 v1.1
 
 | Convention | Settled project definition |
 |---|---|
-| Working sets, section 1 | Exclude warmups and failed sets. A positive-repetition set taken to failure is not a failed set. One exercise on one date is a session. |
-| Analysis window, section 1 | Six weeks: days 0-41 relative to the specified/default `as_of`; no wall-clock date is read. |
+| Working sets and RPE, section 1 | Exclude warmups and failed sets. A positive-repetition set taken to failure is a working set. One exercise on one date is a session. RPE outside [1, 10] is missing for every indicator. |
+| Analysis window and exclusions, section 1 | Six weeks: days 0-41 relative to the specified/default `as_of`; no clock is read. Ignore sets after `as_of`, including later dates in the displayed week. Count exclusions only inside the indicator's window, first applicable reason only. |
 | e1RM eligibility, section 2 | Positive kilograms, reported repetitions and at most 10 logged reps. Epley is primary; exact rational Brzycki is sensitivity. |
-| RPE-adjusted series, section 2 | Epley uses `rtf = reps + (10 - RPE)`, with recorded RPE and both logged and adjusted counts at most 10. Missing RPE does not exclude unadjusted estimates. |
-| e1RM aggregation/trend, section 2 | Each series takes its own session maximum; absent valid sessions are omitted. At least four primary-series sessions; least-squares slope in kg/week. Trend is `100 * slope / mean(Epley series)` in percent/week: up above 0.5, down below -0.5, otherwise flat. |
-| Comparable-load drift, section 3 | Reference load occurs in the most valid sets, weights grouped after rounding to two decimals, heavier weight wins ties. Inclusive 5% band; mean comparable-set RPE per session; at least four sessions; least-squares slope in RPE/week. Up above 0.1, down below -0.1, otherwise flat. |
-| Effective sets, section 4 | Working sets need resolved exercise identity and any supplied allowed-exercise filter. Recorded RPE must be at least 7; missing RPE counts with `no_rpe`. Weight/reps are not required. Primary muscle weight 1.0, secondary 0.5; primary wins if listed in both. |
-| Weekly volume trend, section 4 | The configured 0.5 weighted-set change band classifies the eligible weekly trend; incomplete-week handling follows D3. It is not an insufficient-volume cutoff. |
-| Uncoupled load, section 5 | Acute days 0-6; chronic preceding days 7-34, 28 days excluding acute; chronic weekly load is total / 4. Tonnage is `w * r`, RPE-weighted tonnage `w * r * RPE / 10`. Chronic zero gives no ratio and `chronic_zero_ratio_undefined`. |
-| Sufficiency, section 6 | At least one matched exercise, maximum gap 14 days, 35 covered days, four exercise sessions, 50% RPE coverage and four comparable RPE sessions, with the section's analysis-specific effects. Missing RPE does not block every analysis. |
+| RPE-adjusted series, section 2 | Epley uses `rtf = reps + (10 - RPE)`, with valid RPE and both logged and adjusted counts at most 10. Missing RPE does not exclude unadjusted estimates. |
+| e1RM aggregation/trend, section 2 | Each series takes its own session maximum; absent valid sessions are omitted. At least four Epley sessions; least-squares slope in kg/week. Trend is `100 * slope / mean(Epley series)`, percent/week: up above 0.5, down below -0.5, otherwise flat. An insufficient e1RM series does not suppress independently computed drift. |
+| Comparable-load drift, section 3 | Group valid-set weights after rounding to two decimals. Most frequent group wins, ties favor the heavier group; its heaviest raw weight is the reference. Compare raw weights within the inclusive 5% band. Mean comparable-set RPE per session; at least four sessions; least-squares slope in RPE/week: up above 0.1, down below -0.1, otherwise flat. |
+| Effective sets, section 4 | Resolve exercise identity and apply any allowed-exercise filter. Valid recorded RPE must be at least 7; missing RPE counts with `no_rpe`. Weight/reps are not required. Primary muscles receive 1.0, secondary 0.5; primary wins if listed in both. |
+| Weekly means/trends, section 4 | Mean divides by the number of weeks shown, default six, including empty weeks. Trend compares last/first weeks with a value for that muscle, using the 0.5-set band. Omit an incomplete last week when two other weeks with a muscle value remain. This trend band is not an insufficient-volume cutoff. |
+| Uncoupled load, section 5 | Acute days 0-6; chronic days 7-34, excluding acute, with weekly load equal to total / 4. Tonnage is `w * r`, weighted tonnage `w * r * RPE / 10`. Only weighted tonnage requires RPE. Exclusions cover days 0-34. The first metric-valid set must be at least 34 days before `as_of`. Chronic zero gives no ratio and `chronic_zero_ratio_undefined`, while both loads remain reported. |
+| Sufficiency, section 6 | Matched exercises, gaps and session/RPE checks have analysis-specific effects. History uses all considered rows; 35 covered days are required for `load_ratio`. Check 5b follows only a passing 5a. With no considered rows, only check 1 fails. Missing RPE blocks drift, not every analysis. The section 5 history population uses metric-valid sets and can differ. |
 
-The specific D3 chronic definition supersedes the earlier plan's 21-28-day range
-for these drafts. Nobari's study uses its own three-week uncoupled denominator;
-it does not supply the project's preceding-four-week calculation. No numerical
-implementation or configuration is changed by this documentation alignment.
+The specific D3 chronic definition supersedes the earlier plan's 21-28-day range.
+Nobari's study uses a three-week uncoupled denominator; it does not supply the
+project's preceding-four-week calculation. No numerical implementation or
+configuration is changed by this documentation alignment.
 
-### Still unresolved
+### Resolved hypotheses, evidence and abstention - D12
 
-- [TO VERIFY] The hypothesis threshold/band for `insufficient_weekly_volume`.
-  Neither the effective-set eligibility cutoff nor the weekly trend band is a
-  universal minimum training volume.
-- [TO VERIFY] The final `stagnant_load_progression` decision rule: plateau
-  duration and how stable load, repetitions and estimated-strength observations
-  combine. The e1RM trend band itself is resolved, not a remaining minimum-change question.
-- [TO VERIFY] Final hypothesis/evidence-strength and full/partial-abstention
-  annotation conventions beyond the settled indicator and sufficiency definitions.
-- [TO VERIFY] Final corpus tokenizer selection/alignment and the named historical
-  reference treatment, recorded separately below. Unmerged D3 clarification work
-  must be settled by its owners, not implemented as new Fi3 numerical rules.
+[D12, section 8](../indicator-spec.md) evaluates rules after the gate and only
+with the permitted exercises/analyses. Red or unreadable input has no analysis
+result; yellow limits the exercise and note scope. The focus exercise is linked
+to the message, otherwise the exercise with most working sets in the window
+(ties: alphabetical exercise ID). `insufficient` is used only where specified;
+not asserting a label is distinct from assigning that level.
+
+| Relevant rule | Settled project interpretation |
+|---|---|
+| `insufficient_weekly_volume` | Primary muscles of allowed exercises with an effective set only, with `weekly_volume` allowed. Default six-week mean below 4: `supported`; 4 to below 8: `weak`; at least 8: not asserted. Below 8 with fewer than four shown weeks containing any logged set: `insufficient`, replacing the positive levels. |
+| `fatigue_accumulation` | Per eligible exercise, drift up plus e1RM flat/down: `supported`; drift up plus e1RM up/error: `weak`. Focus exercise only: unavailable drift plus flat/down e1RM is `insufficient`. Drift flat/down asserts no fatigue label. |
+| `stagnant_load_progression` | Per eligible exercise, e1RM flat with at least six sessions: `supported`; flat with four/five sessions or down trend: `weak`; up trend: not asserted. Focus exercise only: e1RM error/blocked trend is `insufficient`. No extra stable-load/repetition test or plateau-duration threshold is introduced. |
+| `load_spike` | With `load_ratio` allowed and default tonnage, ratio at least 1.5: `supported`; 1.3 to below 1.5: `weak`; below 1.3 or missing ratio: not asserted. Never `insufficient`. The ratio remains a descriptive heuristic. |
+| Other labels | Section 8 also specifies frequency gaps, ingest flags/partial RPE coverage and scoped note-term matching. No RPE alone is not a logging-quality label. Frequency gaps above 14 days cause full abstention. Confounder negation requires the documented annotator correction/error-analysis treatment. These rules add no scientific sources to the five documents. |
+| Result and abstention | Hypotheses carry label, evidence level, exercise/muscle scope and the value IDs actually read, once per (label, exercise, muscle). `full` means no analysis is allowed or no verified claim survives; its hypothesis list is empty. `partial` means sufficiency passes with failed checks; otherwise `none`. Reasons follow section 6 order; `none` has no reasons. |
+
+These definitions resolve the previous volume-band, stagnation-rule,
+evidence-level and full/partial-abstention questions. They do not prove the
+injected cause, establish scientific validity or approve any document for use.
+
+### Remaining decisions
+
+- [TO VERIFY] Final corpus tokenizer selection/alignment. Until one is adopted,
+  use the explicitly identified temporary token-count method below; the corpus
+  loader's word-based chunking is not that tokenizer.
+- [TO VERIFY] Explicit team acceptance of Lolli and Impellizzeri as historical
+  mandatory references alongside active open alternatives for issue #24.
+- Independent non-author original-source review and final corpus approval remain
+  pending as recorded below. Historical license/provenance uncertainties are
+  unchanged; the author verification covers the six active sources only.
 
 ## Human verification and second-member review
 
@@ -414,22 +484,27 @@ implementation or configuration is changed by this documentation alignment.
   not human verification or non-author review.
 - [x] Record David's 2026-11-25 PR approval and its actual structural, Crossref
   metadata and content-scope checks, without treating them as original-source verification.
-- [ ] Filip personally verifies all six active sources: `ralston2017`
-  (weekly-set findings and limits), `simonsen2025` (Table 1, methods, discussion
-  and references 11/13), `greig2020` (RPE/RIR framework), `plotkin2022`
-  (progression comparison), `nobari2022` (definitions/monitoring) and
-  `zouhal2021` (editorial type and methodological limitations).
-- [ ] For each active source, confirm the supported claims, bibliography and
-  article-level license; record Filip's name and actual verification date.
-- [ ] Confirm that historical sources are excluded from active citation keys
-  and that no alternative is described as identical to an original.
+- [x] Record Filip George Bumbar's explicitly confirmed personal verification of
+  all six active sources on **2026-11-30**: `ralston2017` (weekly-set findings and
+  limits), `simonsen2025` (Table 1, methods, discussion and references 11/13),
+  `greig2020` (RPE/RIR framework), `plotkin2022` (progression comparison),
+  `nobari2022` (definitions/monitoring) and `zouhal2021` (editorial type and
+  methodological limitations). This is author-reported human verification.
+- [x] Record the confirmed scope for each active source: original article content,
+  attributed scientific claims, bibliographic information and article-level
+  licenses; verifier **Filip George Bumbar**, actual verification date
+  **2026-11-30**. This does not record an independent non-author review.
+- [x] Verify that historical sources remain excluded from active citation keys
+  and that alternatives are not described as identical originals. This structural
+  check does not settle the team's named-reference decision below.
 - [ ] Obtain explicit team confirmation that retaining Lolli and Impellizzeri
   here as historical mandatory references meets issue #24's named-reference
   requirement. Do not remove them entirely without that confirmation.
 - [ ] Historical originals do not need to be bought. Reintroducing any as active
   evidence would require its own content and license clearance first.
-- [ ] Resolve remaining numerical specification questions with their owners,
-  preserving the project's existing equations, limits and workload windows.
+- [x] Align the five project-rule summaries with merged D3 v1.1 and D12 in
+  specification v1.2 and the current configuration; preserve scientific claims
+  separately from those project heuristics. No numerical implementation changes.
 - [ ] Complete the remaining non-author review requirement before corpus approval
   and issue closure. David's PR review is recorded above; a non-author still
   rechecks at least half the citations against their original sources. There are
@@ -442,11 +517,11 @@ implementation or configuration is changed by this documentation alignment.
   newly activated sources is a
   suggested selection, not a substitute for reviewing all five final documents.
 - [ ] Record the original-source reviewer's name, actual dates, checked citations
-  and review outcome. No additional original-source review or human citation
-  verification is claimed. Do not add corpus approvals until the required checks
-  and historical-reference confirmation are complete.
+  and review outcome. No independent non-author original-source review is claimed
+  by this author-verification update. Do not add corpus approvals until the required
+  checks and historical-reference confirmation are complete.
 
-## Section-length validation
+## Historical section-length validation - 2026-11-29
 
 Architecture sections 4.1-4.2 specify token-length targets and embedding
 candidates, but do not select or pin a corpus tokenizer. Validation therefore
@@ -516,8 +591,93 @@ inspected or changed.
   Safe standalone Python checks exercised the real corpus loader directly instead,
   without importing protected implementations or bypassing them with mocks.
 
-The documentation is technically ready for final human source verification and
-independent review. Fi3 remains open until the six personal checks, at least
-three independent original-citation rechecks, historical-reference confirmation
-and final review records are complete. Corpus approval is a later human action,
-not part of this technical revision.
+## Current technical validation and handoff - 2026-12-08
+
+The dated 2026-11-29 measurements and validation records above are historical.
+This comprehensive update retains the author's 2026-11-30 verification and
+aligns all five project-rule summaries with the directly read specification
+v1.2 (merged D3 v1.1 and D12) and current configuration. Scientific passages,
+active citation keys, document IDs and substantive section headings are preserved.
+No new original-article access, independent human review or corpus approval is
+claimed by this technical work.
+
+### Measured section lengths
+
+Fresh before/after measurements used **Python 3.11.18**, **tiktoken 0.14.0** and
+**cl100k_base**. The user prepared the temporary tokenizer and its cache outside
+the repository after sandbox DNS prevented the initial download. Counting used
+the cached data offline; no project dependency or lockfile changed. No official
+replacement tokenizer was identified in the inspected public contracts. The
+corpus loader still counts whitespace-separated words for chunking.
+
+The method is unchanged: UTF-8 with universal newline normalization; trim the
+body after each level-two heading; exclude front matter, title, draft notice and
+heading; include links, equations and inline code; call
+`len(encoding.encode(body, disallowed_special=()))`. Before means the committed
+HEAD version at `0648c492d8a12c388397297832fd56ac47959680`; after means this working
+revision.
+
+| Document | Section | Before | After |
+|---|---|---:|---:|
+| syn01 | Weekly effective sets and dose response | 412 | 465 |
+| syn02 | Intensity, equations and estimation limits | 484 | 487 |
+| syn03 | Effort, reserve and comparable-load drift | 496 | 491 |
+| syn04 | Progression and interpreting stagnation | 465 | 480 |
+| syn05 | Coupled and uncoupled ratios | 484 | 494 |
+
+All five current sections satisfy 300-500 tokens. The earlier syn05 candidate
+was 531 tokens; only project-rule wording was shortened, preserving its three
+scientific paragraphs before the final 494-token measurement.
+
+### Actual permitted validation
+
+- Five unique synthesis documents with valid, unchanged front matter and allowed
+  tags; all six active citation keys resolve. The original scientific passages
+  were compared with HEAD and preserved, including study limitations.
+- All 29 internal Markdown references across the five documents and this registry
+  resolve. Current rule summaries were checked against the public specification
+  and configuration; no production numerical or reference implementation was used.
+- All six author-reported verification records retain Filip George Bumbar's full
+  name, actual date 2026-11-30, confirmed scope and pending independent review.
+  The five historical source records, earlier AI audit observations, original
+  access dates, license observations and David's 2026-11-25 review are preserved.
+- The actual corpus loader was exercised with all four modes. Draft chunk counts:
+  heading 5, fixed_256 10, fixed_512 5, sentence_window 72. Repeated IDs and content
+  hashes are stable; all modes return zero approved chunks. These are structural
+  and approval-state checks, not retrieval-quality or numerical tests.
+- All ten public development synthesis spans were recalculated against the revised
+  Markdown. They select one complete intended paragraph under the existing
+  normalized-character convention; LF and CRLF inputs resolve identically.
+  Query text, IDs, documents, sections and semantic targets are preserved. All
+  ten exercise records are byte-identical and their exercise IDs resolve. No
+  relevance target lost support; no private Fi5 queries or offsets were accessed.
+- The targeted existing paragraph-boundary pytest test was attempted with bytecode,
+  pytest caching and network disabled, and a guard against protected accesses.
+  Collection stopped with one error (pytest exit code 4): importing
+  `src.tools.match_exercise` through the retrieval module was blocked before
+  inspection. No pytest pass is claimed. The RAG test module was excluded after
+  preflight identified the same boundary. Direct corpus-loader and standalone
+  paragraph checks above ran without mocks or replacement implementations.
+- `approvals.yaml`, the numerical specification/configuration, template, tags,
+  retrieval implementations and test assertions are unchanged. Git whitespace
+  and seven-file scope checks passed. No golden datasets, private authoring
+  folders or personal logs were accessed. Nothing was committed, pushed or merged.
+
+### Issue #24 handoff
+
+The technical package is ready for independent review. The author verification
+is recorded; it does not replace a non-author review of all five final documents
+and at least three of the six active original citations. Record the reviewer's
+name, actual dates, sources checked and outcome, obtain explicit acceptance of
+the historical-reference treatment, then complete corpus approvals through the
+human review process. Keep the issue open and use `Refs #24` until its mandatory
+requirements are actually met. Frequency coverage in Patrick's syn06 (#23)
+remains outside these five assigned documents; this work does not add a
+frequency tag without supporting content.
+
+Author verification of the six active original sources is recorded from Filip
+George Bumbar's explicit confirmation dated **2026-11-30**. Independent non-author
+review remains pending. Fi3 remains open until at least three independent
+original-citation rechecks, historical-reference confirmation and final review
+records are complete. Final corpus approval remains pending; the author's
+verification does not authorize retrieval or citation of the drafts.

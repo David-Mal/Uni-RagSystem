@@ -7,7 +7,7 @@ citation_keys: ["nobari2022", "zouhal2021"]
 
 # Load monitoring
 
-> Draft: human verification and non-author review are pending. Historical mandatory references remain in SOURCES.md pending confirmation of the issue requirement.
+> Draft: Filip George Bumbar's author-reported verification (2026-11-30) is recorded in SOURCES.md; independent review and corpus approval remain pending.
 
 ## Coupled and uncoupled ratios
 
@@ -31,22 +31,20 @@ experiment. Its discussion provides context for limitations rather than original
 experimental estimates. Excluding overlapping observations does not, by itself,
 settle the ratio's interpretation.
 
-The project follows
-[indicator specification, section 5](../indicator-spec.md):
-acute means the last seven days, and chronic is the weekly average of the
-preceding 28 days, excluding the acute period. Relative to `as_of`, acute covers
-days 0-6 and chronic days 7-34. Chronic weekly load is chronic total divided by
-4; weeks without training contribute zero. This is distinct from Nobari's
-three-week uncoupled denominator.
+The project follows [indicator specification, section 5](../indicator-spec.md):
+acute days 0-6, chronic days 7-34 relative to `as_of`, excluding acute. Chronic
+weekly load is
+total / 4; empty weeks count zero. Default `as_of`: last metric-valid set's
+date, with a first valid set at least 34 days earlier.
 
-With kilograms `w` and completed repetitions `r`, tonnage is `w * r` and
-RPE-weighted tonnage is `w * r * RPE / 10`. Valid sets exclude warmups and failed
-sets, require positive weight and reported repetitions, and pass any supplied
-allowed-exercise filter. RPE-weighted tonnage excludes sets with missing RPE;
-ordinary tonnage does not. If chronic load is zero, the ratio is undefined with
-`chronic_zero_ratio_undefined`; acute and chronic loads are still reported.
+Tonnage is `w * r`; RPE-weighted tonnage is `w * r * RPE / 10`, using kilograms.
+Exclude warmups/failed sets; require positive weight, reported reps and any
+allowed-exercise filter. RPE outside `[1, 10]` is missing; only weighted
+tonnage needs RPE. Count exclusions on days 0-34. Chronic zero yields no ratio,
+flags `chronic_zero_ratio_undefined`, and preserves both loads.
 
-Report acute load, chronic load and the ratio separately, preserving the metric,
-windows and coverage. The ratio remains a descriptive heuristic, never a
-predictive indicator or causal conclusion. No performance explanation follows
-from the ratio alone.
+[D12, section 8](../indicator-spec.md) uses tonnage with `load_ratio` allowed:
+`load_spike` is `supported` at ratio >=1.5, `weak` at 1.3 to below 1.5,
+otherwise unasserted, including missing ratios. Report both loads and coverage.
+The ratio remains a descriptive heuristic, never a predictive indicator or
+causal conclusion.
