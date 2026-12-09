@@ -521,3 +521,209 @@ independent review. Fi3 remains open until the six personal checks, at least
 three independent original-citation rechecks, historical-reference confirmation
 and final review records are complete. Corpus approval is a later human action,
 not part of this technical revision.
+
+## Synthesis 6-10 sources (issue #23)
+
+This section extends the active source list above. It is the only part of this file
+added for issue #23; no earlier line, table or record is changed. Active means selected
+supporting evidence for the drafts, **not human-approved corpus content**.
+
+Status: draft. The article texts below were read during drafting on **2026-12-09**, through
+the Europe PMC full-text service and the PMC article pages, and the licence notice printed
+in each opened text was recorded. That reading is not human verification and not
+non-author review. Each record is `pending` until Patrick-Andrei Marchis checks it by
+hand (PRD D8): DOI resolves to the article; bibliographic data match; article-level
+licence notice on the version read; and, for each attributed claim, the supporting passage,
+the absence of overstatement and the carried-over limitation. The `Check:` line of each record
+points to the sections where that reading found the supporting text. Paraphrase only; no
+passages are reproduced. Every inline citation in syn06-syn10 carries `[TO VERIFY]` until
+its record is completed.
+
+### Active keys for syn06-syn10
+
+| Synthesis | Active citation keys |
+|---|---|
+| syn06 | `ralston2018`, `ralston2017`, `coleman2024` |
+| syn07 | `bell2023`, `rogerson2024`, `coleman2024` |
+| syn08 | `evans2019`, `wetmore2020`, `grgic2017`, `hickmott2022` |
+| syn09 | `bastos2024`, `droguett2026` |
+| syn10 | `craven2022`, `benito2026` |
+
+`ralston2017` is an existing key. Its record above is not edited. The claims attributed to it in
+syn06 are listed in the next subsection and go through the same human check as the new keys.
+`coleman2024` is used by two documents. Twelve new records follow, one per new key.
+
+### Checks for the reused key ralston2017
+
+- **Used in:** syn06 (section 2). Check: Introduction, "Objectives" (low, medium and high
+  weekly sets per exercise, strength per exercise; adult male participants). Methods, "Eligibility
+  Criteria" (adult men aged 18 to 60). Results, "Study Characteristics" (nine studies, 223 male
+  subjects, training frequency 2 to 4 times per week, mean 2.8). The document states only that
+  the analysed variable was weekly sets per exercise, that the included studies used two to four
+  sessions per week, and that all participants were men.
+
+### ralston2018
+
+- **Reference:** Ralston, G. W., Kilgore, L., Wyatt, F. B., Buchan, D., and Baker, J. S. (2018). Weekly Training Frequency Effects on Strength Gain: A Meta-Analysis. *Sports Medicine - Open*, **4**, article 36.
+- **DOI:** [10.1186/s40798-018-0149-9](https://doi.org/10.1186/s40798-018-0149-9).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC6081873/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6081873/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("distributed under the terms of the Creative Commons Attribution 4.0 International License").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn06 (section 1). Check: Abstract (frequency categories: 1 day, 2 days, 3 or more days per week; strength per exercise). Results, "Study Selection" and characteristics: 12 studies, 74 treatment groups. Results, "Effects of Frequency on Volume-Equated Combined Multi-Joint and Isolation Exercise": 4 studies, 28 treatment groups, I2 = 0%, effect size 0.03 (95% CI -0.20 to 0.27), p = 0.78. Results, "Effects of Frequency on Upper Body Exercise" (higher frequency favoured, p < 0.01) and "Effects of Frequency on Lower Body Exercise" (no significant difference, low vs high p = 0.22); these subgroup results are not volume-equated. Discussion, "Considerations Towards Weekly Training Frequency and Volume-Equated Studies", and Conclusions (volume as principal driver; unclear whether frequency alone has an effect). Limitations: Discussion, "Strengths and Limitations" (few studies and low power, mixed sex/training status/age, only 2 of 12 studies randomised, 1RM as a task-specific skill). The document says nothing about muscle size from this source.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### coleman2024
+
+- **Reference:** Coleman, M., Burke, R., Augustin, F., Pinero, A., Maldonado, J., Fisher, J. P., Israetel, M., Androulakis Korakakis, P., Swinton, P., Oberlin, D., and Schoenfeld, B. J. (2024). Gaining more from doing less? The effects of a one-week deload period during supervised resistance training on muscular adaptations. *PeerJ*, **12**, e16777.
+- **DOI:** [10.7717/peerj.16777](https://doi.org/10.7717/peerj.16777).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC10809978/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10809978/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("Creative Commons Attribution License", link to the 4.0 licence).
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn06 (section 3) and syn07 (section 2). Check: Abstract (39 participants analysed, DELOAD abstained from resistance training for 1 week at the midpoint of a 9-week high-volume programme, TRAD continuous; lower-body outcomes). Methods, "Participants" (50 volunteers, block randomisation, week 5 without resistance training) and "Resistance training procedures" (upper/lower split, each region twice weekly; lower-body sessions supervised; sets encouraged to volitional failure). Results (39 completed, DELOAD n = 18, TRAD n = 21) and "Strength and performance" (posterior probabilities 0.851 for 1RM and 0.924 for isometric strength favouring TRAD; endurance and jump power close to zero). Muscle thickness: abstract and Results (no appreciable group difference). Limitations: Discussion, "Limitations" (young trained adults, no Smith-squat experience required, effort, lower body only, single pre-planned deload after 4 weeks, no autoregulated deload, 90 weekly sets at twice-weekly frequency). The design tested complete abstention only, not reduced volume or intensity.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### bell2023
+
+- **Reference:** Bell, L., Strafford, B. W., Coleman, M., Androulakis Korakakis, P., and Nolan, D. (2023). Integrating Deloading into Strength and Physique Sports Training Programmes: An International Delphi Consensus Approach. *Sports Medicine - Open*, **9**, article 87.
+- **DOI:** [10.1186/s40798-023-00633-0](https://doi.org/10.1186/s40798-023-00633-0).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10511399/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("licensed under a Creative Commons Attribution 4.0 International License").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn07 (sections 1 and 3). Check: Abstract and Methods (3 rounds, 34, 29 and 21 coaches). Results, "General Perceptions of Deloading" and Table 2 (reduction in overall training demand, intensity, volume, frequency, proximity to failure). Results, "Designing and Implementing Deload Training" and Table 4 (deload in the first, middle or final week of a mesocycle, between mesocycles, timing depends on competition; check the agreement percentages of Table 4 for the first-week and middle-week statements, which are about 75%). Discussion, "Developing a Collaborative Understanding of Deloading" (criticisms of the Delphi method; framework not returned to the panel, no fourth round). Expert opinion, not tested prescriptions. Not used from this source: the stated purposes of a deload.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### rogerson2024
+
+- **Reference:** Rogerson, D., Nolan, D., Androulakis Korakakis, P., Immonen, V., Wolf, M., and Bell, L. (2024). Deloading Practices in Strength and Physique Sports: A Cross-sectional Survey. *Sports Medicine - Open*, **10**, article 26.
+- **DOI:** [10.1186/s40798-024-00691-y](https://doi.org/10.1186/s40798-024-00691-y).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC10948666/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC10948666/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("licensed under a Creative Commons Attribution 4.0 International License").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn07 (section 1). Check: Abstract and Methods (convenience sample, n = 246). Results, "Demographic and Training Characteristics" (156 powerlifters, 63.4%; 45.9% coached). Results, "Duration and Frequency of Deloading" (6.4 +/- 1.7 days, every 5.6 +/- 2.3 weeks; the Discussion quotes slightly different figures, 5.8 +/- 3.4 weeks, and the document uses the Results values). Results, "Changes in Training Frequency and Volume During Deloading" (weekly sets decrease 78.9%; weekly sessions unchanged 63.0%), "Changes in Intensity of Effort During Deloading" (load decrease 83.7% for multi-joint exercises; effort or proximity to failure decrease 84.9%). Limitations: Discussion (unequal group sizes, powerlifters, coached respondents, multiple-choice format). Not used: recovery methods and other items of the survey.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### grgic2017
+
+- **Reference:** Grgic, J., Mikulic, P., Podnar, H., and Pedisic, Z. (2017). Effects of linear and daily undulating periodized resistance training programs on measures of muscle hypertrophy: a systematic review and meta-analysis. *PeerJ*, **5**, e3695.
+- **DOI:** [10.7717/peerj.3695](https://doi.org/10.7717/peerj.3695).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC5571788/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC5571788/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (PeerJ "Creative Commons Attribution License" notice in the opened full text; the version number is not printed in the notice text, but the notice links the 4.0 licence).
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn08 (section 1). Check: Abstract (13 studies, pooled standardised difference -0.02, 95% CI -0.25 to 0.21). Methods, "Inclusion criteria" (volume equated, at least 6 weeks). Results (417 participants, mean duration 12 +/- 5 weeks, only one study with trained participants). Discussion (volume-equated finding; all but one study with untrained participants; average duration 12 weeks; unclear generalisability to other models such as block). The outcome is muscle hypertrophy, not strength.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### evans2019
+
+- **Reference:** Evans, J. W. (2019). Periodized Resistance Training for Enhancing Skeletal Muscle Hypertrophy and Strength: A Mini-Review. *Frontiers in Physiology*, **10**, article 13.
+- **DOI:** [10.3389/fphys.2019.00013](https://doi.org/10.3389/fphys.2019.00013).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC6351492/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC6351492/fullTextXML`).
+- **License:** [CC BY](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("Creative Commons Attribution License (CC BY)", link to the 4.0 licence).
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn08 (section 1). Check: "An Overview of Periodization", "Defining Periodization" (macro-, meso- and microcycle lengths; variables manipulated) and "Periodization Models" (linear, undulating, not mutually exclusive). "Support for the Efficacy of Periodized Resistance Training" (two meta-analyses favour periodized programmes for maximal strength; most included studies short). Mini-review, so earlier meta-analyses are reported second-hand.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### wetmore2020
+
+- **Reference:** Wetmore, A. B., Moquin, P. A., Carroll, K. M., Fry, A. C., Hornsby, W. G., and Stone, M. H. (2020). The Effect of Training Status on Adaptations to 11 Weeks of Block Periodization Training. *Sports*, **8**(11), 145.
+- **DOI:** [10.3390/sports8110145](https://doi.org/10.3390/sports8110145).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC7693826/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC7693826/fullTextXML`).
+- **License:** [CC BY](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("Creative Commons Attribution (CC BY) license", link to the 4.0 licence).
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn08 (section 1). Check: Abstract (15 males in strong, moderate and weak groups, 11 weeks). Introduction (block periodization as accumulation, transmutation and realization phases). Discussion (small sample, single 11-week stage as limitations). Used only for the description of the phases and the study design.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### hickmott2022
+
+- **Reference:** Hickmott, L. M., Chilibeck, P. D., Shaw, K. A., and Butcher, S. J. (2022). The Effect of Load and Volume Autoregulation on Muscular Strength and Hypertrophy: A Systematic Review and Meta-Analysis. *Sports Medicine - Open*, **8**, article 9.
+- **DOI:** [10.1186/s40798-021-00404-9](https://doi.org/10.1186/s40798-021-00404-9).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC8762534/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("licensed under a Creative Commons Attribution 4.0 International License").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn08 (section 2). Check: Abstract (resistance-trained individuals; autoregulated vs percentage-based load; pooled 1RM difference 2.07 kg, 95% CI -0.32 to 4.46, p = 0.09). Introduction, "Background" (percentage-based training and day-to-day 1RM fluctuation; RIR-based RPE autoregulation; velocity-based methods also reviewed). Results, load-autoregulation participant and training characteristics (6 studies, 133 participants, 6 to 12 weeks, sets matched in all six), "Strength Outcomes" (subjective autoregulation: MD 3.15 kg, 95% CI -0.14 to 6.45, p = 0.06, 3 studies). Results, risk of bias (all studies some risk). Discussion, "Load Autoregulation", "Muscular Strength" (higher relative intensity in some autoregulated groups) and "Primary Limitations" (subjectivity of RPE).
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### bastos2024
+
+- **Reference:** Bastos, V., Machado, S., and Teixeira, D. S. (2024). Feasibility and Usefulness of Repetitions-In-Reserve Scales for Selecting Exercise Intensity: A Scoping Review. *Perceptual and Motor Skills*, **131**(3), 940-970.
+- **DOI:** [10.1177/00315125241241785](https://doi.org/10.1177/00315125241241785).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC11127506/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC11127506/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("distributed under the terms of the Creative Commons Attribution 4.0 License").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn09 (sections 2 and 3). Check: Abstract (31 studies, N = 855, mostly male adults; RIR prediction should be made close to task failure to increase accuracy). Introduction (proximity to muscular failure defined as the point at which the muscles can no longer produce the force needed to lift the load; attributed there to another author). Results, "Contextual Feasibility" (10 studies: estimates less accurate the farther from failure) and "Familiarization with the RIR Scales and the Experimental Procedures" (5 studies: accuracy seemed to improve in later sets). Discussion, "Limitations and Future Research Directions" (sex, experience, exercise selection). Scoping review, qualitative.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### droguett2026
+
+- **Reference:** Droguett, F. A. B., Festa, R. R., Quintana, N. A. T., Gomez-Lopez, J., Ojeda, A. H., Farias-Valenzuela, C., Giakoni-Ramirez, F., and Jofre-Saldia, E. (2026). Objective Accuracy in Estimating Repetitions in Reserve in the Back Squat: An Analysis between Experienced vs. Novice Subjects. *Journal of Human Kinetics*, **102**, 145-158. **Year:** published online on 19 November 2025; the journal page (reached through the DOI) gives volume 102 with publication date 30 April 2026, and the PMC record gives the collection date April 2026, so the key uses 2026.
+- **DOI:** [10.5114/jhk/205218](https://doi.org/10.5114/jhk/205218).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC13215226/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13215226/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("Creative Commons Attribution 4.0 International (CC BY 4.0)").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn09 (section 3). Check: Abstract (16 adults, 8 experienced and 8 novice; one set to failure, then RIR3 and RIR1 sets of Smith-machine back squat at 70% 1RM; no group difference in estimation accuracy). Results (differences between target and self-regulated RIR3 and RIR1, p = 0.955 and p = 0.717) and Discussion, "RIR Accuracy According to the RT Experience Level". Limitations: "Limitations and Future Studies" (small sample, one exercise, one load, ages 18 to 34).
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### craven2022
+
+- **Reference:** Craven, J., McCartney, D., Desbrow, B., Sabapathy, S., Bellinger, P., Roberts, L., and Irwin, C. (2022). Effects of Acute Sleep Loss on Physical Performance: A Systematic and Meta-Analytical Review. *Sports Medicine*, **52**(11), 2669-2690.
+- **DOI:** [10.1007/s40279-022-01706-y](https://doi.org/10.1007/s40279-022-01706-y).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC9584849/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC9584849/fullTextXML`).
+- **License:** [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("licensed under a Creative Commons Attribution 4.0 International License").
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn10 (section 1). Check: Abstract (69 publications, 227 outcome measures; mean change -7.56%, 95% CI -11.9 to -3.13, I2 = 98.1%; protocols: deprivation, restriction, early and late restriction; PM tasks consistent, AM largely unaffected). Results, "Strength" (25 studies, 66 outcomes, mean change -2.85%, I2 = 62.2%). Discussion, "Limitations and Future Direction" (sleep quantity only in about 98% of outcomes, AM/PM dichotomy, discrete tasks, about 11% women, training status not explored). The abstract's practical advice is not used; no sleep amounts are given in the document.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### benito2026
+
+- **Reference:** Benito, A., Boppre, G., Lopes, A., Cruz, D., Moreira-Goncalves, D., Pyne, D. B., Baptista, L. C., and Zacca, R. (2026). Do Long-Haul Travel and Jet Lag Affect Athletes' Physiological, Humoral and Performance Outcomes? A Systematic Narrative Review. *Sports*, **14**(3), 93.
+- **DOI:** [10.3390/sports14030093](https://doi.org/10.3390/sports14030093).
+- **Opened source:** [PMC full text](https://pmc.ncbi.nlm.nih.gov/articles/PMC13030464/), text read through Europe PMC (`https://www.ebi.ac.uk/europepmc/webservices/rest/PMC13030464/fullTextXML`).
+- **License:** [CC BY](https://creativecommons.org/licenses/by/4.0/), stated in the copyright notice of the opened full text ("Creative Commons Attribution (CC BY) license"). On the publisher page (`https://www.mdpi.com/2075-4663/14/3/93`), the same notice links the 4.0 licence; that page's `dc.rights` metadata names 3.0, so confirm the version on the article notice.
+- **Actual access date:** 2026-12-09. Methods, results, limitations and licence text were accessible.
+- **Used in:** syn10 (section 2). Check: Methods and Results (89 studies; study designs). Results, "Travel Effects" (decreased physical performance in 18 studies) and "Physical Performance Markers" (69 studies reported physical performance outcomes; strength in 14). Discussion, "Physical Performance Markers", "Strength" (mixed directions, rugby players with no change after westward travel) and "Limitations" (heterogeneity, small samples, observational designs, 49% low, 17% moderate and 34% high risk of bias, findings indicative rather than definitive). The review also covers mitigation strategies and physiological markers, which are not used. Long-haul travel across time zones only.
+- **Human verification:** pending [TO VERIFY]. **Verified by:** no human yet.
+
+### Section-length validation, syn06-syn10
+
+Method as in the section above: tiktoken **0.14.0**, `cl100k_base`, Python 3.11.18, measured on
+**2026-12-09** in a disposable virtual environment outside the repository. Each body is the text after
+a level-two heading up to the next one, trimmed, with links and code included, counted with
+`len(encoding.encode(body, disallowed_special=()))`. Front matter, title, draft notice and
+heading are excluded. Words are whitespace-separated words of the same body, as in the corpus loader.
+
+| Document | Section | Words | cl100k_base tokens |
+|---|---|---:|---:|
+| syn06 | Frequency when weekly volume is equated | 259 | 355 |
+| syn06 | Distributing weekly volume across sessions | 240 | 314 |
+| syn06 | Consistency and gaps in the training log | 239 | 358 |
+| syn07 | Deloading as a planned reduction in training demand | 268 | 401 |
+| syn07 | Reducing volume or intensity: what studies compare | 231 | 330 |
+| syn07 | How the project reads load and effort trends | 241 | 383 |
+| syn08 | Periodization models: linear, undulating and block | 277 | 427 |
+| syn08 | Fixed-percentage versus autoregulated progression | 228 | 334 |
+| syn08 | Reading a log against a planned model | 231 | 317 |
+| syn09 | Units and implausible values | 214 | 326 |
+| syn09 | Failed sets, warm-ups and duplicates | 230 | 337 |
+| syn09 | Missing and inconsistent RPE | 238 | 389 |
+| syn10 | Sleep loss and performance | 243 | 320 |
+| syn10 | Psychological stress, travel and illness as log context | 231 | 313 |
+| syn10 | How the project flags confounders | 214 | 306 |
+
+Document totals (sum of section bodies, words): syn06 738, syn07 740, syn08 736, syn09 682, syn10 688.
+
+### Review record, syn06-syn10
+
+- [ ] Patrick-Andrei Marchis completes every pending record above and the `ralston2017`
+  checks, removes the inline `[TO VERIFY]` markers, and records `**Human verification:** completed.
+  **Verified by:** Patrick-Andrei Marchis. **Verification date:** YYYY-MM-DD` in each record.
+- [ ] Filip George Bumbar (reviewer, issue #23) re-checks at least three sources per document
+  (all, if there are fewer) against their originals, including the attributed claims, and records
+  name, date and outcome here, so that #138 only has to add the approvals:
+  - [ ] syn06: `ralston2018`, `ralston2017`, `coleman2024`
+  - [ ] syn07: `bell2023`, `rogerson2024`, `coleman2024`
+  - [ ] syn08: at least three of `evans2019`, `wetmore2020`, `grgic2017`, `hickmott2022`
+  - [ ] syn09: `bastos2024`, `droguett2026`
+  - [ ] syn10: `craven2022`, `benito2026`
+- [ ] Filip's non-author review of the text of syn06-syn10 (layout, health boundary, project rules
+  against `docs/indicator-spec.md`). Text fixes are made before merge, because spans for #113 are
+  taken from the merged text.
+- Adding syn06-syn10 to `approvals.yaml` is #138 and is not part of this change.
