@@ -92,6 +92,8 @@ commit and to show to builders.
 
 Fixed point: audit, then rebuild with `build_training.py` (F4) and `triage.py` (F8), which skip every id in
 `drop_ids.txt` and take the next seed. Audit again with `--round N+1`. Repeat until a run with `--expect-clean` exits 0
-(exit 1: this round drops new items, exit 2: input error). The drop list is cumulative: earlier ids stay in it,
+(exit 1: this round drops new items, exit 2: input error). `--expect-clean` is the final run: it needs all five training
+files, each with at least one item, and exits 2 (writing nothing) otherwise. Without it, a subset is allowed and the
+script prints `note: not audited: <stems>`. The drop list is cumulative: earlier ids stay in it,
 because the builders regenerate the same ids from the same seeds. Commit the drop list, the report and the data of the
 last, clean round.

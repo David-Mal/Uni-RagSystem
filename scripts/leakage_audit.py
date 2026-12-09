@@ -12,7 +12,8 @@ Usage::
         --out-report docs/results/leakage_audit.md --round 1 [--expect-clean]
 
 The drop list is cumulative: ids already in ``--out-drop-ids`` stay there, because the builders regenerate the same
-ids from the same seeds. Exit codes: 0 done, 1 ``--expect-clean`` and this round drops a new item, 2 input error.
+ids from the same seeds. ``--expect-clean`` is the final run: it needs all five training files, each with at least one
+item. Exit codes: 0 done, 1 ``--expect-clean`` and this round drops a new item, 2 input error.
 """
 
 from __future__ import annotations
@@ -56,6 +57,7 @@ FILE_STEMS: dict[str, tuple[str, str]] = {
     "triage_train": ("train", "classifier"),
     "triage_dev": ("dev", "classifier"),
 }
+REQUIRED_STEMS = tuple(FILE_STEMS)
 REASONS = (
     "exact_duplicate",
     "jaccard",
@@ -76,6 +78,11 @@ _PLAN_INPUT_RE = re.compile(r'Input:\s*["“]([^"”]+)["”]')
 
 class AuditInputError(ValueError):
     """Bad input. The message names a file and a line, never content."""
+
+
+def _missing_message(stems: Sequence[str] | set[str]) -> str:
+    missing = [s for s in REQUIRED_STEMS if s not in stems]
+    return f"--expect-clean needs all five training files; missing: {', '.join(missing)}"
 
 
 class Embedder(Protocol):
@@ -342,8 +349,9 @@ def run_audit(
     round_no: int,
     guideline: Path = GUIDELINE_PATH,
     plan: Path = PLAN_PATH,
+    require_all: bool = False,
 ) -> AuditResult:
-    """Compute every check. Writes nothing."""
+    """Compute every check. Writes nothing. ``require_all``: all five training files, each with an item."""
     golden_paths = expand_golden(golden_files)
     partition = load_partition(manifest)
     per_file: list[tuple[str, str, str, list[TrainItem]]] = []
@@ -357,6 +365,8 @@ def run_audit(
         stems.add(path.stem)
         pool, consumer = FILE_STEMS[path.stem]
         items = read_training(path)
+        if require_all and not items:
+            raise AuditInputError(f"{path.name}: no items (--expect-clean needs every training file non-empty)")
         for it in items:
             if it.item_id in seen:
                 raise AuditInputError(f"{it.file}:{it.line}: duplicate item_id across training files")
@@ -364,6 +374,8 @@ def run_audit(
         per_file.append((path.stem, pool, consumer, items))
     if not per_file:
         raise AuditInputError("at least one --train file is required")
+    if require_all and not set(REQUIRED_STEMS) <= stems:
+        raise AuditInputError(_missing_message(stems))
 
     golden_texts = read_golden(golden_paths)
     ref_texts = reference_examples(guideline, plan)
@@ -510,12 +522,14 @@ def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> int
     """CLI entry point. ``embedder`` is for tests, the command line always uses the real model."""
     args = _parser().parse_args(argv)
     try:
+        if args.expect_clean and not set(REQUIRED_STEMS) <= {p.stem for p in args.train}:
+            raise AuditInputError(_missing_message({p.stem for p in args.train}))
         if embedder is None:
             try:
                 embedder = SentenceTransformerEmbedder()
             except ImportError:
                 raise AuditInputError("sentence-transformers is not installed (uv sync --group embed)") from None
-        result = run_audit(args.train, args.golden, args.manifest, embedder, args.round_no)
+        result = run_audit(args.train, args.golden, args.manifest, embedder, args.round_no, require_all=args.expect_clean)
         result.carried = read_previous_drops(args.out_drop_ids)
         write_pair((args.out_drop_ids, drop_ids_text(result)), (args.out_report, report_text(result)))
     except (AuditInputError, PoolError, OSError) as exc:
@@ -523,6 +537,9 @@ def main(argv: list[str] | None = None, embedder: Embedder | None = None) -> int
         return 2
     print(f"round {result.round_no}: {len(result.drops)} new items to drop, {len(result.carried)} from earlier rounds")
     print(f"wrote {args.out_drop_ids} and {args.out_report}")
+    not_audited = [s for s in REQUIRED_STEMS if s not in result.stats]
+    if not_audited:
+        print(f"note: not audited: {', '.join(not_audited)}")
     return 1 if args.expect_clean and not result.clean else 0
 
 

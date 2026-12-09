@@ -346,15 +346,100 @@ def run_cli(tmp: Path, rows, texts, out: Path, rep: Path, *extra: str, embedder=
     return la.main(argv, embedder or FakeEmbedder())
 
 
+def five_files(tmp: Path, skip: str | None = None, rows_for: dict | None = None) -> list[str]:
+    """Valid made-up files for the five stems (one clean item each); ``skip`` leaves one out."""
+    argv: list[str] = []
+    for stem in la.FILE_STEMS:
+        if stem == skip:
+            continue
+        rows = (rows_for or {}).get(stem, [item(f"{stem}-1", f"fine unrelated text {stem}", stem)])
+        argv += ["--train", str(write(tmp / f"{stem}.jsonl", rows))]
+    return argv
+
+
+def cli(tmp: Path, train_argv: list[str], out: Path, rep: Path, *extra: str, embedder=None) -> int:
+    argv = [*train_argv, "--golden", str(golden(tmp, ["golden words here"])), "--manifest", str(MANIFEST),
+            "--out-drop-ids", str(out), "--out-report", str(rep), "--round", "2", *extra]
+    return la.main(argv, embedder or FakeEmbedder())
+
+
+class CountingEmbedder(FakeEmbedder):
+    calls = 0
+
+    def encode(self, texts: list[str]) -> list[list[float]]:
+        self.calls += 1
+        return super().encode(texts)
+
+
 def test_expect_clean_exit_codes(tmp_path: Path) -> None:
     out, rep = tmp_path / "d.txt", tmp_path / "r.md"
-    dirty = [item("a", "golden words here")]
-    clean = [item("a", "fine unrelated text")]
-    assert run_cli(tmp_path, dirty, ["golden words here"], out, rep) == 0
-    assert run_cli(tmp_path, dirty, ["golden words here"], out, rep, "--expect-clean") == 1
+    dirty = {"train": [item("a", "golden words here")]}
+    assert cli(tmp_path, five_files(tmp_path, rows_for=dirty), out, rep) == 0
+    assert cli(tmp_path, five_files(tmp_path, rows_for=dirty), out, rep, "--expect-clean") == 1
     assert read_drop_ids(out) == {"a"}  # outputs are still written
-    assert run_cli(tmp_path, clean, ["golden words here"], out, rep, "--expect-clean") == 0
+    assert cli(tmp_path, five_files(tmp_path), out, rep, "--expect-clean") == 0
     assert read_drop_ids(out) == {"a"}  # cumulative: the rebuilt data regenerates the same id from the same seed
+
+
+@pytest.mark.parametrize("stem", list(la.FILE_STEMS))
+def test_expect_clean_requires_all_five_files(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str], stem: str
+) -> None:
+    out, rep = tmp_path / "d.txt", tmp_path / "r.md"
+    emb = CountingEmbedder()
+    assert cli(tmp_path, five_files(tmp_path, skip=stem), out, rep, "--expect-clean", embedder=emb) == 2
+    err = capsys.readouterr().err
+    assert err.strip().endswith(f"missing: {stem}")
+    assert not out.exists() and not rep.exists()
+    assert emb.calls == 0
+
+
+def test_expect_clean_lists_all_missing_stems(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    only_train = ["--train", str(write(tmp_path / "train.jsonl", [item("a", "fine text here")]))]
+    assert cli(tmp_path, only_train, tmp_path / "d.txt", tmp_path / "r.md", "--expect-clean") == 2
+    assert capsys.readouterr().err.strip() == (
+        "error: --expect-clean needs all five training files; missing: dev, red_dev, triage_train, triage_dev"
+    )
+
+
+def test_expect_clean_keeps_existing_outputs_on_missing_file(tmp_path: Path) -> None:
+    out, rep = tmp_path / "d.txt", tmp_path / "r.md"
+    out.write_bytes(b"old drops\n")
+    rep.write_bytes(b"old report\n")
+    assert cli(tmp_path, five_files(tmp_path, skip="dev"), out, rep, "--expect-clean") == 2
+    assert out.read_bytes() == b"old drops\n" and rep.read_bytes() == b"old report\n"
+
+
+def test_expect_clean_rejects_empty_file(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    out, rep = tmp_path / "d.txt", tmp_path / "r.md"
+    argv = five_files(tmp_path, rows_for={"red_dev": []})
+    assert cli(tmp_path, argv, out, rep, "--expect-clean") == 2
+    assert "red_dev.jsonl: no items" in capsys.readouterr().err
+    assert not out.exists() and not rep.exists()
+
+
+def test_expect_clean_unreadable_file_is_error(tmp_path: Path) -> None:
+    argv = five_files(tmp_path)
+    argv[1] = str(tmp_path / "nope" / "train.jsonl")
+    assert cli(tmp_path, argv, tmp_path / "d.txt", tmp_path / "r.md", "--expect-clean") == 2
+    assert not (tmp_path / "d.txt").exists()
+
+
+def test_expect_clean_all_five_clean_exits_0(tmp_path: Path) -> None:
+    assert cli(tmp_path, five_files(tmp_path), tmp_path / "d.txt", tmp_path / "r.md", "--expect-clean") == 0
+
+
+def test_partial_run_without_expect_clean_notes_missing(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    only_train = ["--train", str(write(tmp_path / "train.jsonl", [item("a", "fine text here")]))]
+    assert cli(tmp_path, only_train, tmp_path / "d.txt", tmp_path / "r.md") == 0
+    assert "note: not audited: dev, red_dev, triage_train, triage_dev" in capsys.readouterr().out
+
+
+def test_run_audit_require_all(tmp_path: Path) -> None:
+    files = [Path(a) for a in five_files(tmp_path, skip="dev")[1::2]]
+    with pytest.raises(la.AuditInputError, match="missing: dev"):
+        la.run_audit(files, [golden(tmp_path, ["g"])], MANIFEST, FakeEmbedder(), 1, require_all=True)
+    la.run_audit(files, [golden(tmp_path, ["g"])], MANIFEST, FakeEmbedder(), 1)  # allowed without the flag
 
 
 def test_input_error_exit_code(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
