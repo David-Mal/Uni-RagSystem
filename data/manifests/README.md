@@ -97,3 +97,8 @@ files, each with at least one item, and exits 2 (writing nothing) otherwise. Wit
 script prints `note: not audited: <stems>`. The drop list is cumulative: earlier ids stay in it,
 because the builders regenerate the same ids from the same seeds. Commit the drop list, the report and the data of the
 last, clean round.
+
+Writing the two outputs: if replacing the second file fails, the first is restored from an in-memory copy and the error is
+reported (exit 2). If the restore fails too, the script says `drop_ids.txt and leakage_audit.md may be inconsistent;
+rerun this round`. A crash or power loss between the two replaces is not covered. The drop list is replaced first, so
+that state is the safe one: a newer cumulative drop list with an older report only makes builders drop more.

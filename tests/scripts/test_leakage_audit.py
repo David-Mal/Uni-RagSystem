@@ -474,7 +474,7 @@ def test_report_contents(tmp_path: Path) -> None:
     assert "golden words here" not in text and "fine text here" not in text
 
 
-def test_atomic_write_on_failure(tmp_path: Path) -> None:
+def test_write_pair_mkdir_failure_changes_nothing(tmp_path: Path) -> None:
     blocker = tmp_path / "blocker"
     blocker.write_text("a file, not a directory", encoding="utf-8")
     out = tmp_path / "ok" / "d.txt"
@@ -482,6 +482,100 @@ def test_atomic_write_on_failure(tmp_path: Path) -> None:
     assert code == 2
     assert not out.exists()
     assert not list((tmp_path / "ok").glob(".*"))  # no temp file left behind
+
+
+def fail_replace(monkeypatch: pytest.MonkeyPatch, *, nth: set[int] = frozenset(), targets: set[str] = frozenset()):
+    """Make ``la.os.replace`` raise OSError on the given call numbers (1-based) or for the given target names."""
+    real, calls = la.os.replace, []
+
+    def fake(src, dst):
+        calls.append(Path(dst).name)
+        if len(calls) in nth or Path(dst).name in targets:
+            raise OSError("injected")
+        return real(src, dst)
+
+    monkeypatch.setattr(la.os, "replace", fake)
+
+
+def pair(tmp: Path, old: bool = True) -> tuple[Path, Path]:
+    a, b = tmp / "d.txt", tmp / "r.md"
+    if old:
+        a.write_bytes(b"old drops\n")
+        b.write_bytes(b"old report\n")
+    return a, b
+
+
+def test_write_pair_success_writes_both(tmp_path: Path) -> None:
+    a, b = pair(tmp_path)
+    la.write_pair((a, "new drops\n"), (b, "new report\n"))
+    assert a.read_bytes() == b"new drops\n" and b.read_bytes() == b"new report\n"
+    assert not list(tmp_path.glob(".*"))
+
+
+def test_write_pair_second_replace_fails_restores_first(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    a, b = pair(tmp_path)
+    fail_replace(monkeypatch, targets={"r.md"})
+    with pytest.raises(OSError, match="injected"):
+        la.write_pair((a, "new drops\n"), (b, "new report\n"))
+    assert a.read_bytes() == b"old drops\n" and b.read_bytes() == b"old report\n"
+    assert not list(tmp_path.glob(".*"))
+
+
+def test_write_pair_second_replace_fails_first_absent(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    a, b = pair(tmp_path, old=False)
+    b.write_bytes(b"old report\n")
+    fail_replace(monkeypatch, targets={"r.md"})
+    with pytest.raises(OSError, match="injected"):
+        la.write_pair((a, "new drops\n"), (b, "new report\n"))
+    assert not a.exists() and b.read_bytes() == b"old report\n"
+    assert not list(tmp_path.glob(".*"))
+
+
+def test_write_pair_first_replace_fails_changes_nothing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    a, b = pair(tmp_path)
+    fail_replace(monkeypatch, nth={1})
+    with pytest.raises(OSError, match="injected"):
+        la.write_pair((a, "new drops\n"), (b, "new report\n"))
+    assert a.read_bytes() == b"old drops\n" and b.read_bytes() == b"old report\n"
+    assert not list(tmp_path.glob(".*"))
+
+
+def test_write_pair_restore_failure_raises_output_write_error(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    a, b = pair(tmp_path)
+    fail_replace(monkeypatch, nth={2, 3})  # the report replace, then the restore of the drop list
+    with pytest.raises(la.OutputWriteError) as exc:
+        la.write_pair((a, "new drops\n"), (b, "new report\n"))
+    msg = str(exc.value)
+    assert "d.txt" in msg and "r.md" in msg and "may be inconsistent" in msg
+    assert "drops" not in msg.replace("d.txt", "") and "report" not in msg
+    assert isinstance(exc.value, la.AuditInputError)
+    assert not list(tmp_path.glob(".*"))
+
+
+def test_main_replace_failure_exit_2_drop_list_unchanged(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out, rep = pair(tmp_path)
+    fail_replace(monkeypatch, targets={"r.md"})
+    code = run_cli(tmp_path, [item("a", f"{MARKER} golden words here")], [f"{MARKER} golden words here"], out, rep)
+    assert code == 2
+    assert out.read_bytes() == b"old drops\n" and rep.read_bytes() == b"old report\n"
+    err = capsys.readouterr().err
+    assert err.strip() == "error: OSError"
+    assert MARKER not in err and "golden words" not in err
+
+
+def test_main_restore_failure_exit_2_names_files(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    out, rep = pair(tmp_path)
+    fail_replace(monkeypatch, nth={2, 3})  # the report replace, then the restore of the drop list
+    code = run_cli(tmp_path, [item("a", f"{MARKER} golden words here")], [f"{MARKER} golden words here"], out, rep)
+    assert code == 2
+    err = capsys.readouterr().err
+    assert err.strip() == "error: d.txt and r.md may be inconsistent; rerun this round"
+    assert MARKER not in err
+    assert not list(tmp_path.glob(".*"))
 
 
 def test_no_golden_content_in_any_output(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

@@ -80,6 +80,10 @@ class AuditInputError(ValueError):
     """Bad input. The message names a file and a line, never content."""
 
 
+class OutputWriteError(AuditInputError):
+    """Restoring the outputs after a failed write failed too. The message names the files, never content."""
+
+
 def _missing_message(stems: Sequence[str] | set[str]) -> str:
     missing = [s for s in REQUIRED_STEMS if s not in stems]
     return f"--expect-clean needs all five training files; missing: {', '.join(missing)}"
@@ -487,17 +491,56 @@ def report_text(result: AuditResult) -> str:
     return "\n".join(out) + "\n"
 
 
+def _snapshot(path: Path) -> bytes | None:
+    try:
+        return path.read_bytes()
+    except FileNotFoundError:
+        return None
+
+
+def _restore(path: Path, original: bytes | None) -> None:
+    if original is None:
+        path.unlink(missing_ok=True)
+        return
+    tmp = path.with_name(f".{path.name}.restore.tmp")
+    try:
+        tmp.write_bytes(original)
+        os.replace(tmp, path)
+    finally:
+        tmp.unlink(missing_ok=True)
+
+
 def write_pair(first: tuple[Path, str], second: tuple[Path, str]) -> None:
-    """Write both files through temp files, so a failure while writing leaves neither of them changed."""
+    """Write both files through temp files. A failure while writing changes neither of them.
+
+    The replaces run one after the other (first, then second). If one fails, every target already replaced is restored
+    from a snapshot of its original bytes taken in memory (or removed, if it did not exist), and the original OSError is
+    raised. If the restore fails too, ``OutputWriteError`` says both files may be inconsistent. Not covered: a crash or
+    power loss between the two replaces. Callers pass the drop list first: a newer cumulative drop list with an older
+    report only makes builders drop more, never less.
+    """
     pairs = [first, second]
     tmps = [p.with_name(f".{p.name}.tmp") for p, _ in pairs]
     try:
         for path, _ in pairs:
             path.parent.mkdir(parents=True, exist_ok=True)
+        originals = [_snapshot(p) for p, _ in pairs]
         for (_, content), tmp in zip(pairs, tmps, strict=True):
             tmp.write_text(content, encoding="utf-8", newline="\n")
-        for (path, _), tmp in zip(pairs, tmps, strict=True):
-            os.replace(tmp, path)
+        done = 0
+        try:
+            for (path, _), tmp in zip(pairs, tmps, strict=True):
+                os.replace(tmp, path)
+                done += 1
+        except OSError:
+            try:
+                for (path, _), original in zip(pairs[:done], originals[:done], strict=True):
+                    _restore(path, original)
+            except OSError:
+                raise OutputWriteError(
+                    f"{first[0].name} and {second[0].name} may be inconsistent; rerun this round"
+                ) from None
+            raise
     finally:
         for tmp in tmps:
             tmp.unlink(missing_ok=True)
