@@ -1,7 +1,7 @@
 ---
 doc_id: syn04
 title: "Progressive overload and plateaus"
-topic_tags: ["progression", "frequency", "logging"]
+topic_tags: ["progression", "logging"]
 citation_keys: ["plotkin2022"]
 ---
 
@@ -38,8 +38,13 @@ effort records can limit what comparisons support. Keep these logging
 limitations separate from the overload hypothesis rather than treating absent
 records as evidence of absent training.
 
-The trend band and the analysis window are fixed in
-[indicator specification, sections 1 and 2](../indicator-spec.md); this document creates neither.
+The analysis window in
+[indicator specification, sections 1 and 2](../indicator-spec.md) is six weeks:
+days 0-41 relative to `as_of`. Epley trend uses `100 * slope / mean(session
+estimates)`, in percent per week: above 0.5 is up, below -0.5 is down, and the
+inclusive band between them is flat. A flat estimate alone does not establish
+the final `stagnant_load_progression` hypothesis. Plateau duration and a final
+stable-load/repetition decision rule remain [TO VERIFY] with their owners.
 Describe the observed time window and inputs, retain uncertainty, and abstain
 from unsupported explanations. The cited experiment concerns group outcomes
 under its own protocol, not a deterministic explanation for an individual's

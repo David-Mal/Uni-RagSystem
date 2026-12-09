@@ -20,28 +20,29 @@ compared estimates with measured 1RM across ten lower-extremity exercises in
 populations and exercises do not automatically transfer to another context
 [simonsen2025](SOURCES.md#simonsen2025).
 
-The equations below are specified by
-[architecture plan section 5.7](../milestone2-architecture-and-plan.md), rather
-than introduced here as new research findings. With eligible load `w` and
-completed repetitions `r`, Epley is `e1RM = w * (1 + r / 30)`. The specified
-Brzycki sensitivity calculation is `e1RM = w * 36 / (37 - r)`. Keep the load unit
-consistent. Report the estimator used; a difference between estimates does not
-mean the person performed a different lift. Table 1 in the consulted study lists
-Epley and Brzycki with rounded coefficients; it is not an exact transcription of
-the project's equations.
+The project equations are fixed in
+[indicator specification, section 2](../indicator-spec.md), not introduced as
+new research findings. With eligible weight `w` in kilograms and reported
+repetitions `r`, primary Epley is `w * (1 + r / 30)`; sensitivity Brzycki is
+`w * 36 / (37 - r)`. Epley has no special case for one repetition. The study's
+Table 1 uses rounded coefficients, not these exact project forms.
 
-The plan limits eligible repetition counts to at most 10. This is the project's
-stated operating range, not a universal validity guarantee for every population.
-Warm-up and failed sets must not contribute to e1RM. The RPE-adjusted variant
-described in the plan substitutes `reps + (10 - RPE)` as repetitions to failure.
-The repetition limit applies to both the logged and the adjusted count, see
-[indicator specification, section 2](../indicator-spec.md).
+Eligible sets have positive weight and reported repetitions within the analysis
+window. Warmups and failed sets are excluded. Logged repetitions must be at
+most 10. RPE-adjusted Epley substitutes `rtf = r + (10 - RPE)` for `r`, requiring
+recorded RPE and `rtf <= 10` as well. Missing RPE does not exclude a set from the
+unadjusted series. These limits define project eligibility, not universal
+estimation validity.
+
+One exercise on one calendar date constitutes a session. Each series takes its
+own maximum across eligible session sets. Sessions without eligible sets are
+absent, not zero; adjusted estimates may have fewer points. The primary series
+needs at least four sessions before its trend is assessed.
 
 The study's repetitions-to-failure test is a specific research protocol, not
-validation of every logged working set. Its equation table and references provide
-open secondary support and historical leads, not a new reading of the original
-Epley or Brzycki publications. Those originals are documented separately without
-requiring their purchase for this synthesis.
+validation of every logged working set. Its table and references are secondary
+support and historical leads, not a new reading of the original publications.
+Original provenance remains separate in SOURCES.md without requiring purchase.
 
 Missing inputs, changed exercise identity or a change of estimator limit
 comparisons. Preserve those limitations rather than manufacturing a precise
