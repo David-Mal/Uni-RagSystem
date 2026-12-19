@@ -13,10 +13,8 @@ Never run it on files under ``data/golden/``.
 from __future__ import annotations
 
 import argparse
-import hashlib
 import json
 import platform
-import subprocess
 import time
 from pathlib import Path
 from typing import Any
@@ -31,29 +29,10 @@ from src.training.extraction_io import (
     pick_fewshot,
     stratified_head,
 )
+from src.training.provenance import adapter_sha256, git_commit, git_dirty, text_sha256
 
 SETUPS = ("zero_shot", "few_shot", "zero_shot_cd", "few_shot_cd", "ft", "ft_cd")
 """``ft``/``ft_cd`` load a QLoRA adapter (``--adapter``, F6) and use the short fine-tuning prompt."""
-
-
-def _sha256(path: Path) -> str:
-    return hashlib.sha256(path.read_bytes().replace(b"\r\n", b"\n")).hexdigest()  # same on every OS
-
-
-def _git_commit() -> str | None:
-    try:
-        return subprocess.run(["git", "rev-parse", "HEAD"], capture_output=True, text=True, check=True).stdout.strip()
-    except (OSError, subprocess.CalledProcessError):
-        return None
-
-
-def git_dirty() -> bool | None:
-    """True if tracked files differ from ``HEAD`` (the run used uncommitted code), ``None`` without git."""
-    try:
-        cmd = ["git", "status", "--porcelain", "--untracked-files=no"]
-        return bool(subprocess.run(cmd, capture_output=True, text=True, check=True).stdout.strip())
-    except (OSError, subprocess.CalledProcessError):
-        return None
 
 
 def read_jsonl(path: Path, limit: int | None = None) -> list[dict[str, Any]]:
@@ -150,6 +129,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     parser.add_argument("--max-new-tokens", type=int, default=160)
     parser.add_argument("--adapter", type=Path, help="LoRA adapter directory (required for ft / ft_cd)")
     args = parser.parse_args(argv)
+    dirty = git_dirty()  # checked at the start: the code that runs is the code at this moment
 
     import torch
     import transformers
@@ -202,15 +182,17 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         encoding="utf-8",
     )
     manifest = {
-        "git_commit": _git_commit(),
-        "git_dirty": git_dirty(),
+        "git_commit": git_commit(),
+        "git_dirty": dirty,
         "model": args.model,
         "setup": args.setup,
         "quant": args.quant,
         "decoding": "greedy",
-        "data_sha256": _sha256(args.data),
+        "data": args.data.as_posix(),
+        "data_sha256": text_sha256(args.data),
         "few_shot_item_ids": [s["item_id"] for s in shots],
         "adapter": args.adapter.as_posix() if args.adapter else None,
+        "adapter_sha256": adapter_sha256(args.adapter),
         "exercise_vocab_size": len(ids),
         "versions": {
             "python": platform.python_version(),

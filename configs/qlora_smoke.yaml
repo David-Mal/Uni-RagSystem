@@ -13,6 +13,7 @@ learning_rate: 2.0e-4
 lr_scheduler: cosine
 warmup_ratio: 0.05
 logging_steps: 5
+save_steps: 50           # checkpoint for --resume (F16); deleted once the adapter is saved
 gradient_checkpointing: true
 quantization:            # bitsandbytes 4-bit NF4 with double quantization
   load_in_4bit: true

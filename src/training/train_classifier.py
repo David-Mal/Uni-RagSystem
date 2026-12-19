@@ -23,6 +23,8 @@ import yaml
 
 from src.training.triage_metrics import LABELS, triage_metrics
 
+from src.training.provenance import git_dirty, model_revision, run_provenance, write_manifest
+
 LABEL2ID = {label: i for i, label in enumerate(LABELS)}  # green=0, yellow=1, red=2
 ID2LABEL = dict(enumerate(LABELS))
 
@@ -52,6 +54,8 @@ def _sha256(path: Path) -> str:
 
 def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the ml group and a model download
     """Train (or smoke-test) the classifier and write ``metrics.json``, ``config.yaml``, ``run_manifest.json``."""
+    started, dirty = time.time(), git_dirty()  # provenance (F16): wall time and the code state at the start
+
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--smoke", action="store_true", help="50 items, a few steps, tiny eval")
@@ -184,7 +188,14 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         },
         "max_memory_mb": round(torch.cuda.max_memory_allocated() / 2**20) if torch.cuda.is_available() else None,
     }
-    (out_dir / "run_manifest.json").write_text(json.dumps(manifest, indent=2), encoding="utf-8")
+
+    # F16: commit, config hash, data_version, base model revision, adapter SHA-256, GPU, wall time
+    gpu = torch.cuda.get_device_name(0) if torch.cuda.is_available() else None
+    adapter_dir = None if args.smoke else out_dir / "adapter"
+    revision = model_revision(model, cfg["base_model"])
+    provenance = run_provenance(cfg=cfg, rows=train_items, base_model_revision=revision, adapter_dir=adapter_dir,
+                                gpu=gpu, wall_seconds=time.time() - started, dirty=dirty)  # fmt: skip
+    write_manifest(out_dir / "run_manifest.json", {**manifest, **provenance})
     print(json.dumps({"out_dir": str(out_dir), **{k: metrics[k] for k in ("red_recall", "green_fpr", "macro_f1")}}))
     return 0
 

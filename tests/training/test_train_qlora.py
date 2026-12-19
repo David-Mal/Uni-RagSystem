@@ -1,14 +1,16 @@
-"""Pure-Python parts of the QLoRA script (issue F6). No ML imports."""
+"""Pure-Python parts of the QLoRA script (issues F6, F16). No ML imports."""
 
 from __future__ import annotations
 
+import argparse
 import json
+import re
 from collections import Counter
 from pathlib import Path
 
 import pytest
 
-from src.training.train_qlora import read_train, to_examples
+from src.training.train_qlora import last_checkpoint, read_train, run_config, to_examples
 
 ROW = {
     "text": "squat 100kg x5",
@@ -73,3 +75,39 @@ def test_golden_and_dev_items_are_refused(tmp_path: Path) -> None:
     (tmp_path / "golden").mkdir()
     with pytest.raises(ValueError, match="golden"):
         read_train(_write(tmp_path / "golden" / "g.jsonl", [ROW]), None)
+
+
+def test_last_checkpoint_is_the_highest_step(tmp_path: Path) -> None:
+    ckpt = tmp_path / "checkpoints"
+    assert last_checkpoint(ckpt) is None  # no folder yet
+    ckpt.mkdir()
+    assert last_checkpoint(ckpt) is None
+    for name in ("checkpoint-25", "checkpoint-100", "checkpoint-75", "runs"):
+        (ckpt / name).mkdir()
+    (ckpt / "checkpoint-200").write_text("a file, not a checkpoint", encoding="utf-8")
+    assert last_checkpoint(ckpt) == ckpt / "checkpoint-100"  # numeric, not "checkpoint-75" > "checkpoint-100"
+
+
+def _args(**kw: object) -> argparse.Namespace:
+    return argparse.Namespace(**{"config": None, "train_file": None, "output_dir": None, "resume": None, **kw})
+
+
+def test_a_new_run_gets_its_own_folder_and_the_overrides(tmp_path: Path) -> None:
+    cfg_file = tmp_path / "c.yaml"
+    cfg_file.write_text("seed: 13\ntrain_file: a.jsonl\noutput_dir: results/E3/x\n", encoding="utf-8")
+    cfg, out = run_config(_args(config=cfg_file, output_dir=str(tmp_path / "runs")))
+    assert cfg == {"seed": 13, "train_file": "a.jsonl", "output_dir": str(tmp_path / "runs")}
+    assert out.parent == tmp_path / "runs" and re.fullmatch(r"\d{8}-\d{6}", out.name)
+    with pytest.raises(ValueError, match="--config is required"):
+        run_config(_args())
+
+
+def test_resume_uses_the_config_saved_in_the_run_folder(tmp_path: Path) -> None:
+    run = tmp_path / "20261219-120000"
+    with pytest.raises(ValueError, match="config.yaml not found"):
+        run_config(_args(resume=run))
+    run.mkdir()
+    (run / "config.yaml").write_text("seed: 29\n", encoding="utf-8")
+    assert run_config(_args(resume=run)) == ({"seed": 29}, run)
+    with pytest.raises(ValueError, match="do not pass --config"):
+        run_config(_args(resume=run, config=tmp_path / "c.yaml"))
