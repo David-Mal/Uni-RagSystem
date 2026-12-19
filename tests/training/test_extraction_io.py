@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
@@ -13,6 +14,7 @@ from src.training.extraction_io import (
     label_json,
     parse_output,
     pick_fewshot,
+    stratified_head,
 )
 
 LABELS = {
@@ -106,3 +108,18 @@ def test_prompt_agrees_with_the_failed_set_labels() -> None:
 def test_ft_prompt_is_short_and_has_no_vocabulary() -> None:
     p = build_prompt("bench 100kg x5", "ft_cd", ["Barbell_Squat"])
     assert p.endswith("Note: bench 100kg x5\n") and "Barbell_Squat" not in p and len(p) < 250
+
+
+def test_stratified_head_takes_the_first_of_each_class_in_file_order() -> None:
+    rows = [{**item(level), "text": f"{level}{i}"} for level in ("green", "yellow", "red") for i in range(5)]
+    picked = stratified_head(rows, 7)  # 7 = 3 green + 2 yellow + 2 red
+    assert [r["text"] for r in picked] == ["green0", "green1", "green2", "yellow0", "yellow1", "red0", "red1"]
+    assert len(stratified_head(rows[:5] + rows[10:12], 9)) == 5  # 3 green + 2 red: a short class gives what it has
+
+
+def test_stratified_head_of_the_dev_file_has_red_items() -> None:
+    # the dev file is grouped by class, so its first 30 items are all green; the stratified head is 10 / 10 / 10
+    path = PROMPTS_DIR.parent / "data" / "training" / "dev.jsonl"
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
+    picked = stratified_head(rows, 30)
+    assert [sum(r["labels"]["triage_level"] == lv for r in picked) for lv in ("green", "yellow", "red")] == [10, 10, 10]

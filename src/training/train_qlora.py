@@ -91,8 +91,9 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig
     from trl import SFTConfig, SFTTrainer
 
-    from src.training.run_baseline import chat_prompt, compute_dtype
+    from src.training.run_baseline import chat_prompt, compute_dtype, git_dirty
 
+    dirty = git_dirty()  # checked at the start: the code that trains is the code at this moment
     cfg = yaml.safe_load(args.config.read_text(encoding="utf-8"))
     for key in ("train_file", "output_dir"):
         if getattr(args, key):
@@ -122,6 +123,11 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     ds = datasets.Dataset.from_list(to_examples(rows, lambda p: chat_prompt(tok, p), tok.eos_token))
 
     half = cdtype == torch.float16
+    # transformers 5 removed warmup_ratio: warmup_steps takes a float below 1 as a ratio of the total steps instead
+    if "warmup_ratio" in SFTConfig.__dataclass_fields__:
+        warmup = {"warmup_ratio": float(cfg["warmup_ratio"])}
+    else:
+        warmup = {"warmup_steps": float(cfg["warmup_ratio"])}
     sft = SFTConfig(
         output_dir=str(out / "checkpoints"),
         num_train_epochs=cfg["epochs"],
@@ -129,7 +135,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
         gradient_accumulation_steps=cfg["grad_accum"],
         learning_rate=float(cfg["learning_rate"]),
         lr_scheduler_type=cfg["lr_scheduler"],
-        warmup_ratio=cfg["warmup_ratio"],
+        **warmup,
         logging_steps=cfg["logging_steps"],
         max_length=cfg["max_length"],
         gradient_checkpointing=cfg["gradient_checkpointing"],
@@ -185,6 +191,7 @@ def main(argv: list[str] | None = None) -> int:  # pragma: no cover - needs the 
     manifest = {
         "run_id": run_id,
         "git_commit": commit,
+        "git_dirty": dirty,
         "base_model": cfg["base_model"],
         "train_file": cfg["train_file"],
         "train_file_sha256": _sha256(Path(cfg["train_file"])),

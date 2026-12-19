@@ -1,0 +1,11 @@
+cluster_by: null
+exercise_ids: null
+gold: results\E3\smoke\20261206-105410\dev30_ft\gold.jsonl
+mode: score
+out: results\E3\smoke\20261206-105410\dev30_ft\eval
+pred: results\E3\smoke\20261206-105410\dev30_ft\preds.jsonl
+pred_b: null
+resamples: 2000
+seed: 0
+slice_by: []
+task: extraction

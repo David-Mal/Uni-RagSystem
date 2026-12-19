@@ -51,6 +51,23 @@ def pick_fewshot(train_items: Sequence[dict[str, Any]], per_class: int = FEWSHOT
     return picked
 
 
+def stratified_head(items: Sequence[dict[str, Any]], n: int) -> list[dict[str, Any]]:
+    """``n`` items split evenly over the triage classes: the first ones of each class, kept in file order.
+
+    Used by ``--limit`` of the baselines. Dev files are grouped by class, so a plain head would hold one class only
+    (the first 30 dev items are all green) and red recall could not be measured. The remainder of ``n / 3`` goes to
+    green, then yellow. A class with too few items gives what it has. Deterministic: no seed.
+    """
+    quota = {level: n // 3 + (1 if i < n % 3 else 0) for i, level in enumerate(("green", "yellow", "red"))}
+    picked: list[dict[str, Any]] = []
+    for it in items:
+        level = it["labels"]["triage_level"]
+        if quota.get(level, 0) > 0:
+            picked.append(it)
+            quota[level] -= 1
+    return picked
+
+
 def prompt_kind(setup: str) -> str:
     """Template used by a setup: ``few_shot*`` -> few_shot, ``ft*`` -> ft (short fine-tuning prompt), else zero_shot."""
     if setup.startswith("few_shot"):

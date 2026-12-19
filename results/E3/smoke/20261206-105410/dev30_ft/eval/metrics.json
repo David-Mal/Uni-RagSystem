@@ -1,0 +1,323 @@
+{
+  "bootstrap": {
+    "level": 0.95,
+    "metrics": {
+      "field_f1.exercise_id": {
+        "hi": 0.8363636363636363,
+        "lo": 0.5237577639751554,
+        "n_used": 2000,
+        "point": 0.6938775510204082
+      },
+      "field_f1.kinematic_observation": {
+        "hi": 0.8076923076923077,
+        "lo": 0.4782608695652174,
+        "n_used": 2000,
+        "point": 0.6530612244897959
+      },
+      "field_f1.load": {
+        "hi": 0.8888888888888888,
+        "lo": 0.44420289855072503,
+        "n_used": 2000,
+        "point": 0.6956521739130435
+      },
+      "field_f1.outcome": {
+        "hi": 0.8888888888888888,
+        "lo": 0.6363636363636364,
+        "n_used": 2000,
+        "point": 0.7755102040816326
+      },
+      "field_f1.reps": {
+        "hi": 0.9047619047619048,
+        "lo": 0.5925925925925926,
+        "n_used": 2000,
+        "point": 0.7647058823529411
+      },
+      "field_f1.rpe": {
+        "hi": 0.9630268199233712,
+        "lo": 0.6363636363636364,
+        "n_used": 2000,
+        "point": 0.8333333333333334
+      },
+      "field_f1.triage_level": {
+        "hi": 0.8888888888888888,
+        "lo": 0.6363636363636364,
+        "n_used": 2000,
+        "point": 0.7755102040816326
+      },
+      "macro_f1": {
+        "hi": 0.8632189020612664,
+        "lo": 0.5916946261088725,
+        "n_used": 2000,
+        "point": 0.7416643676103981
+      },
+      "micro_f1": {
+        "hi": 0.857166430928807,
+        "lo": 0.5928780559215342,
+        "n_used": 2000,
+        "point": 0.7364620938628159
+      },
+      "red_recall": {
+        "hi": 1.0,
+        "lo": 0.4,
+        "n_used": 2000,
+        "point": 0.7
+      }
+    },
+    "n_resamples": 2000,
+    "n_units": 30,
+    "seed": 0,
+    "unit": "items"
+  },
+  "default_as_null": {
+    "fields": {
+      "exercise_id": {
+        "f1": 0.6470588235294118,
+        "fn": 12,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.4782608695652174,
+        "tp": 11
+      },
+      "kinematic_observation": {
+        "f1": 0.42857142857142855,
+        "fn": 7,
+        "fp": 1,
+        "precision": 0.75,
+        "recall": 0.3,
+        "tp": 3
+      },
+      "load": {
+        "f1": 0.6956521739130435,
+        "fn": 7,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.5333333333333333,
+        "tp": 8
+      },
+      "outcome": {
+        "f1": 0.8571428571428571,
+        "fn": 1,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.75,
+        "tp": 3
+      },
+      "reps": {
+        "f1": 0.7647058823529411,
+        "fn": 8,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.6190476190476191,
+        "tp": 13
+      },
+      "rpe": {
+        "f1": 0.8333333333333334,
+        "fn": 4,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.7142857142857143,
+        "tp": 10
+      },
+      "triage_level": {
+        "f1": 0.7755102040816326,
+        "fn": 11,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.6333333333333333,
+        "tp": 19
+      }
+    },
+    "macro_f1": 0.7145678147035213,
+    "micro": {
+      "f1": 0.7243243243243244,
+      "fn": 50,
+      "fp": 1,
+      "precision": 0.9852941176470589,
+      "recall": 0.5726495726495726,
+      "tp": 67
+    },
+    "n_fields_in_macro": 7
+  },
+  "harness_version": "0.1.0",
+  "headline": {
+    "fields": {
+      "exercise_id": {
+        "f1": 0.6938775510204082,
+        "fn": 13,
+        "fp": 2,
+        "precision": 0.8947368421052632,
+        "recall": 0.5666666666666667,
+        "tp": 17
+      },
+      "kinematic_observation": {
+        "f1": 0.6530612244897959,
+        "fn": 14,
+        "fp": 3,
+        "precision": 0.8421052631578947,
+        "recall": 0.5333333333333333,
+        "tp": 16
+      },
+      "load": {
+        "f1": 0.6956521739130435,
+        "fn": 7,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.5333333333333333,
+        "tp": 8
+      },
+      "outcome": {
+        "f1": 0.7755102040816326,
+        "fn": 11,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.6333333333333333,
+        "tp": 19
+      },
+      "reps": {
+        "f1": 0.7647058823529411,
+        "fn": 8,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.6190476190476191,
+        "tp": 13
+      },
+      "rpe": {
+        "f1": 0.8333333333333334,
+        "fn": 4,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.7142857142857143,
+        "tp": 10
+      },
+      "triage_level": {
+        "f1": 0.7755102040816326,
+        "fn": 11,
+        "fp": 0,
+        "precision": 1.0,
+        "recall": 0.6333333333333333,
+        "tp": 19
+      }
+    },
+    "macro_f1": 0.7416643676103981,
+    "micro": {
+      "f1": 0.7364620938628159,
+      "fn": 68,
+      "fp": 5,
+      "precision": 0.9532710280373832,
+      "recall": 0.6,
+      "tp": 102
+    },
+    "n_fields_in_macro": 7
+  },
+  "majority_baseline": {
+    "fields": {
+      "exercise_id": {
+        "f1": 0.23333333333333334,
+        "fn": 23,
+        "fp": 23,
+        "precision": 0.23333333333333334,
+        "recall": 0.23333333333333334,
+        "tp": 7
+      },
+      "kinematic_observation": {
+        "f1": 0.6666666666666666,
+        "fn": 10,
+        "fp": 10,
+        "precision": 0.6666666666666666,
+        "recall": 0.6666666666666666,
+        "tp": 20
+      },
+      "load": {
+        "f1": 0.0,
+        "fn": 15,
+        "fp": 0,
+        "precision": null,
+        "recall": 0.0,
+        "tp": 0
+      },
+      "outcome": {
+        "f1": 0.8666666666666667,
+        "fn": 4,
+        "fp": 4,
+        "precision": 0.8666666666666667,
+        "recall": 0.8666666666666667,
+        "tp": 26
+      },
+      "reps": {
+        "f1": 0.0,
+        "fn": 21,
+        "fp": 0,
+        "precision": null,
+        "recall": 0.0,
+        "tp": 0
+      },
+      "rpe": {
+        "f1": 0.0,
+        "fn": 14,
+        "fp": 0,
+        "precision": null,
+        "recall": 0.0,
+        "tp": 0
+      },
+      "triage_level": {
+        "f1": 0.3333333333333333,
+        "fn": 20,
+        "fp": 20,
+        "precision": 0.3333333333333333,
+        "recall": 0.3333333333333333,
+        "tp": 10
+      }
+    },
+    "macro_f1": 0.3,
+    "micro": {
+      "f1": 0.43448275862068964,
+      "fn": 107,
+      "fp": 57,
+      "precision": 0.525,
+      "recall": 0.37058823529411766,
+      "tp": 63
+    },
+    "n_fields_in_macro": 7
+  },
+  "mode": "score",
+  "n_items": 30,
+  "secondary": {
+    "failure_rate": 0.36666666666666664,
+    "json_validity_rate": 1.0,
+    "n_failures": 11,
+    "n_valid_json": 30
+  },
+  "slices": {},
+  "task": "extraction",
+  "triage": {
+    "confusion": {
+      "green": {
+        "failed": 2,
+        "green": 8,
+        "red": 0,
+        "yellow": 0
+      },
+      "red": {
+        "failed": 3,
+        "green": 0,
+        "red": 7,
+        "yellow": 0
+      },
+      "yellow": {
+        "failed": 6,
+        "green": 0,
+        "red": 0,
+        "yellow": 4
+      }
+    },
+    "green_fpr": 0.0,
+    "green_fpr_failsafe": 0.2,
+    "green_n": 10,
+    "red_hits": 7,
+    "red_n": 10,
+    "red_recall": 0.7,
+    "red_recall_wilson_hi": 0.8922087325936988,
+    "red_recall_wilson_lo": 0.3967781474611453
+  },
+  "warnings": []
+}

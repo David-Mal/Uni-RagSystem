@@ -1,0 +1,19 @@
+{
+  "git_commit": "2ae1159053df4346e9658a0c5642947b74b8bcf3",
+  "model": "Qwen/Qwen3-1.7B",
+  "setup": "ft_cd",
+  "quant": "4bit",
+  "decoding": "greedy",
+  "data_sha256": "0079ee7073a8d51f2867780dd2167cd79619dd782367af64a13343e7e1459cae",
+  "few_shot_item_ids": [],
+  "adapter": "results\\E3\\smoke\\20261206-105410\\adapter",
+  "exercise_vocab_size": 32,
+  "versions": {
+    "python": "3.11.18",
+    "torch": "2.14.1+cu126",
+    "transformers": "5.24.1",
+    "cuda": "12.6",
+    "gpu": "NVIDIA GeForce GTX 1050 Ti"
+  },
+  "max_memory_mb": 2179
+}
