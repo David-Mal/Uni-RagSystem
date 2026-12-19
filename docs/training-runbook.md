@@ -176,10 +176,10 @@ max length 256, on a GTX 1050 Ti (4 GB, fp32):
 
 ## 5. Adapters: the team adapter repo
 
-- **Where.** Adapters are stored in one private Hugging Face model repo of the team: `<team-org>/uni-ragsystem-adapters`
-  (owner: Fineas).
+- **Where.** Adapters are stored in one private Hugging Face model repo of the team: `<team-org>/uni-ragsystem-adapters`.
+  - Blaga sets up the organization and the repo in #162. `<team-org>` is replaced here once it exists.
   - Every member is a member of the `<team-org>` organization with write access.
-  - To get access, send your Hugging Face username to Fineas.
+  - To get access, post your Hugging Face username on #162.
 - **Why Hugging Face and not a shared Drive.**
   - It works the same on Colab and Kaggle, with the `HF_TOKEN` the runs need anyway.
   - It keeps a version history.
