@@ -14,7 +14,11 @@ results/**/tmp/
 *.duckdb
 *.duckdb.wal
 
-# Model weights
+# Model weights. Adapters go to the team's adapter repo and are referred to by SHA-256 (docs/training-runbook.md);
+# only adapter_config.json stays in results/ as a record of the LoRA settings.
+results/**/checkpoints/
+results/**/adapter/*
+!results/**/adapter/adapter_config.json
 *.safetensors
 *.gguf
 *.ckpt
