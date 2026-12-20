@@ -13,6 +13,7 @@ from typing import Any
 
 from src.gate import messages
 from src.orchestrator.labels import Abstention
+from src.schemas import EvidenceLevel
 from src.tools.common import Value
 from src.verifier.verify import ABSTENTION, ChunkInfo, VerificationResult, fallback_template, parse_claim, verify
 
@@ -20,6 +21,7 @@ ABSTAIN_FULL = "There is not enough data for an analysis:"
 PARTIAL = "Not assessed:"
 NOTHING_FOUND = "No hypothesis from the analysis applies to this log."
 EXCLUDED = "Left out of this analysis: {names}."
+INSUFFICIENT_TEXT = "The log does not provide enough evidence to assess this hypothesis."
 
 
 def value_store(results: Sequence[Mapping[str, Any]]) -> dict[str, Value]:
@@ -111,7 +113,9 @@ def render_claims(claims: Sequence[Mapping[str, Any]], values: Mapping[str, Valu
         if isinstance(claim, list):
             continue
         subject = f" [{claim.exercise_id}]" if claim.exercise_id else ""
-        lines.append(f"- {claim.hypothesis_label.value}{subject}, {claim.evidence_level.value}: {claim.text}")
+        # A generated explanation can assert a conclusion even when its own evidence level rules one out.
+        text = INSUFFICIENT_TEXT if claim.evidence_level is EvidenceLevel.INSUFFICIENT else claim.text
+        lines.append(f"- {claim.hypothesis_label.value}{subject}, {claim.evidence_level.value}: {text}")
         for i in claim.numbers:
             v = values[i]
             lines.append(f"  - {v.name.replace('_', ' ')}: {_number(v)}{f' {v.unit}' if v.unit else ''}")
