@@ -1,0 +1,11 @@
+plans:
+  volume:
+    - weekly_sets_per_muscle
+  strength_trend:
+    - compute_e1rm_and_drift
+  load:
+    - uncoupled_load_analyzer
+  full:
+    - weekly_sets_per_muscle
+    - compute_e1rm_and_drift
+    - uncoupled_load_analyzer
