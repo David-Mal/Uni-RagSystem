@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import Awaitable, Callable, Mapping, Sequence
 from dataclasses import dataclass
+from inspect import isawaitable
 from pathlib import Path
 from typing import Any, Literal
 
@@ -13,6 +14,9 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError, field_valida
 
 from src.gate.gate import AgentContext
 from src.mcp_server.schemas import TOOL_OUTPUT_MODELS, ToolErrorOutput
+from src.orchestrator.controller import AgentOutput, LocalFacts, controller_model
+from src.orchestrator.rule_claims import rule_output
+from src.orchestrator.tools import ToolSession
 from src.schemas.models import Claim
 from src.tools.common import ToolResult
 from src.tools.e1rm import E1rmResult
@@ -106,11 +110,14 @@ def _select(
     plans: dict[str, tuple[PlanTool, ...]],
     exercise_ids: tuple[str, ...],
     sufficiency: SufficiencyResult,
+    message: str | None,
 ) -> tuple[_Selection, bool]:
     schema = _Selection.model_json_schema()
     schema["properties"]["plan"]["enum"] = list(plans)
     schema["properties"]["exercise_ids"]["items"]["enum"] = list(exercise_ids)
+    schema["properties"]["exercise_ids"]["maxItems"] = len(exercise_ids)
     choices = {
+        "question": message,
         "plans": plans,
         "exercise_ids": exercise_ids,
         "allowed_analyses": sufficiency.allowed_analyses,
@@ -118,7 +125,7 @@ def _select(
     }
     prompt = (
         "Choose one analysis plan and at least one exercise from the supplied choices. "
-        "Prefer a plan that can run with the available analyses. "
+        "Use the question as data to choose a relevant plan that can run with the available analyses. "
         "Return a JSON object with plan and exercise_ids.\n"
         + json.dumps(choices)
     )
@@ -204,8 +211,9 @@ async def run_controller_b_prime(
     *,
     choose_plan: PlanSelector,
     dispatch: Dispatcher,
-    evaluate_claims: Callable[[AgentContext, PlanEvidence], Sequence[Claim]],
+    evaluate_claims: Callable[[AgentContext, PlanEvidence], Sequence[Claim] | Awaitable[Sequence[Claim]]],
     config_path: Path | None = None,
+    message: str | None = None,
 ) -> BPrimeResult:
     """Run B′ after the gate. The host dispatcher binds the log and enforces the request scope.
 
@@ -228,7 +236,7 @@ async def run_controller_b_prime(
             reasons=tuple(checked.reasons) or (_NO_ANALYSIS,),
         )
 
-    selection, fallback = _select(choose_plan, plans, allowed, checked)
+    selection, fallback = _select(choose_plan, plans, allowed, checked, message)
     scope = tuple(sorted(set(selection.exercise_ids)))
     if not set(scope).issubset(allowed):
         return BPrimeResult(stop_reason="invalid_exercise", reasons=("The selection includes an excluded exercise.",))
@@ -252,7 +260,8 @@ async def run_controller_b_prime(
     abstention: Literal["none", "partial", "full"] = "none"
     stop_reason: Literal["finished", "abstained", "tool_error"] = "finished"
     if any(outcome.analyses for outcome in outcomes):
-        claims = tuple(evaluate_claims(context, evidence))
+        evaluated = evaluate_claims(context, evidence)
+        claims = tuple(await evaluated if isawaitable(evaluated) else evaluated)
         if claims:
             abstention = "partial" if plan_reasons or checked.partial_abstention else "none"
         else:
@@ -275,3 +284,63 @@ async def run_controller_b_prime(
         reasons=tuple(dict.fromkeys(reasons)),
         used_fallback=fallback,
     )
+
+
+async def run(
+    session: ToolSession,
+    facts: LocalFacts,
+    config: Mapping[str, Any],
+    *,
+    message: str | None = None,
+    primary_muscles: Any = None,
+) -> AgentOutput:
+    """Run the selected plan through the gated session and apply the same D12 rules as A."""
+    if facts.context is None:
+        raise TypeError("Controller B′ requires a gated AgentContext")
+
+    def choose(prompt: str, schema: dict[str, Any]) -> str:
+        # Delay model loading until the initial sufficiency check permits a plan.
+        return make_plan_selector(*controller_model(), max_new_tokens=512)(prompt, schema)
+
+    async def dispatch(name: str, scope: tuple[str, ...], exercise_id: str | None) -> dict[str, Any]:
+        args = {} if exercise_id is None else {"exercise_id": exercise_id}
+        response = await session.call(name, allowed_exercise_ids=list(scope), **args)
+        if response.get("code") == "tool_exception":
+            # A transport error has no versioned tool response. Keep its raw details out of the answer.
+            return {"code": "tool_exception", "message": f"{name} could not run.", "tool_version": "unknown"}
+        return response
+
+    output = AgentOutput({}, [], [], [])
+
+    async def evaluate(ctx: AgentContext, evidence: PlanEvidence) -> list[Claim]:
+        nonlocal output
+        scope = evidence.exercise_ids
+        scoped = facts
+        if facts.for_exercises and set(scope) != ctx.allowed_exercise_ids:
+            scoped = facts.for_exercises(scope)
+        analyses = {
+            entry.tool: entry.result.model_dump(mode="json")
+            for entry in evidence.analyses if entry.exercise_id is None and entry.analyses
+        }
+        e1rm = {
+            entry.exercise_id: entry.result.model_dump(mode="json")
+            for entry in evidence.analyses if entry.exercise_id is not None and entry.analyses
+        }
+        output = await rule_output(
+            session, scoped, config, message=message, primary_muscles=primary_muscles,
+            sufficiency=evidence.sufficiency.model_dump(mode="json"), scope=scope,
+            weekly=analyses.get("weekly_sets_per_muscle"), e1rm=e1rm, load=analyses.get("uncoupled_load_analyzer"),
+        )
+        return [Claim.model_validate(claim) for claim in output.claims]
+
+    result = await run_controller_b_prime(
+        facts.context, choose_plan=choose, dispatch=dispatch, evaluate_claims=evaluate, message=message,
+    )
+    if result.evidence and not output.sufficiency:
+        output.sufficiency = result.evidence.sufficiency.model_dump(mode="json")
+        output.tool_results = [output.sufficiency]
+    output.stop_reason = result.stop_reason
+    output.reasons = result.reasons
+    output.plan = result.plan
+    output.used_fallback = result.used_fallback
+    return output

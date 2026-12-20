@@ -24,7 +24,7 @@ from src.exercises.loader import load_exercises
 from src.gate.gate import MESSAGE_ID, AgentContext, GateResult, run_gated
 from src.gate.signals import GateSignals
 from src.ingest import IngestError, SetStore, ingest_workout_log, open_store
-from src.orchestrator import controller_a, controller_b
+from src.orchestrator import controller_a, controller_b, controller_b_prime
 from src.orchestrator.answer import Verified, drop_failing, render, value_store, verify_claims
 from src.orchestrator.controller import ActionTrace, AgentOutput, LocalFacts
 from src.orchestrator.labels import Abstention, AnalysisLabels, abstention
@@ -34,8 +34,8 @@ from src.tools.common import load_indicator_config
 from src.tools.match_exercise import match_exercise_id
 
 Controller = Callable[..., Awaitable[AgentOutput]]
-CONTROLLERS: dict[str, Controller] = {"A": controller_a.run, "B": controller_b.run}
-PLANNED = ("B'", "C")
+CONTROLLERS: dict[str, Controller] = {"A": controller_a.run, "B": controller_b.run, "B'": controller_b_prime.run}
+PLANNED = ("C",)
 Transport = Literal["stdio", "in_process"]
 
 
@@ -62,6 +62,8 @@ class Answer(BaseModel):
     tool_calls: list[str] = []
     stop_reason: str | None = None
     trace: tuple[ActionTrace, ...] = ()
+    plan: str | None = None
+    used_fallback: bool = False
 
 
 def default_signals() -> GateSignals:
@@ -77,10 +79,13 @@ def _working(s: Any) -> bool:
     return s.set_type != "warmup" and not s.failed and s.reps != 0
 
 
-def local_facts(store: SetStore, ctx: AgentContext, ingest_flags: list[str], config: Mapping[str, Any]) -> LocalFacts:
+def local_facts(
+    store: SetStore, ctx: AgentContext, ingest_flags: list[str], config: Mapping[str, Any],
+    scope: tuple[str, ...] | None = None,
+) -> LocalFacts:
     """Facts for the rules from the local ingest, restricted to what the gate allows (spec §8.1)."""
     gate = ctx.gate
-    allowed = ctx.allowed_exercise_ids
+    allowed = ctx.allowed_exercise_ids if scope is None else ctx.allowed_exercise_ids.intersection(scope)
     sets = [s for s in store.get_sets(gate.log_id) if s.exercise_id in allowed]
     working = [s for s in sets if _working(s)]
     as_of = max((s.workout_ts.date() for s in working), default=None)
@@ -100,7 +105,11 @@ def local_facts(store: SetStore, ctx: AgentContext, ingest_flags: list[str], con
         counts = Counter(s.exercise_id for s in working if 0 <= (as_of - s.workout_ts.date()).days < window)
         if counts:
             focus = min(counts, key=lambda e: (-counts[e], e))
-    return LocalFacts(tuple(ingest_flags), notes, as_of, focus, context=ctx)
+    def for_exercises(ids: tuple[str, ...]) -> LocalFacts:
+        return local_facts(store, ctx, ingest_flags, config, ids)
+
+    return LocalFacts(tuple(ingest_flags), notes, as_of, focus, context=ctx,
+                      for_exercises=for_exercises if scope is None else None)
 
 
 def primary_muscles_of(store: SetStore, gate: GateResult, config: Mapping[str, Any]) -> Callable[..., Any]:
@@ -108,7 +117,10 @@ def primary_muscles_of(store: SetStore, gate: GateResult, config: Mapping[str, A
     min_rpe = float(config["weekly_sets"]["min_effective_rpe"])
     exercises = load_exercises()
 
-    def compute(weekly: Mapping[str, Any]) -> tuple[frozenset[str], int]:
+    def compute(
+        weekly: Mapping[str, Any], scope: tuple[str, ...] | None = None,
+    ) -> tuple[frozenset[str], int]:
+        allowed = gate.allowed_exercise_ids if scope is None else gate.allowed_exercise_ids.intersection(scope)
         mondays = {date.fromisoformat(w) for w in weekly.get("weeks_evaluated", [])}
         all_sets = store.get_sets(gate.log_id)
 
@@ -121,7 +133,7 @@ def primary_muscles_of(store: SetStore, gate: GateResult, config: Mapping[str, A
         for s in all_sets:
             ex = exercises.get(s.exercise_id or "")
             effective = _working(s) and (s.rpe is None or not 1 <= s.rpe <= 10 or s.rpe >= min_rpe)
-            if ex and s.exercise_id in gate.allowed_exercise_ids and effective and week(s) in mondays:
+            if ex and s.exercise_id in allowed and effective and week(s) in mondays:
                 muscles |= {str(m.value).replace(" ", "_") for m in ex.primary_muscles}
         return frozenset(muscles), logged
 
@@ -229,7 +241,8 @@ def analyze(
         )
         return Answer(status="analysis", text=text, controller=controller, log_id=gate.log_id, gate_level=gate.level,
                       labels=labels, verification=verified.mode if verified else None, tool_calls=run.calls,
-                      stop_reason=output.stop_reason, trace=output.trace)  # fmt: skip
+                      stop_reason=output.stop_reason, trace=output.trace,
+                      plan=output.plan, used_fallback=output.used_fallback)  # fmt: skip
 
 
 UNREADABLE_TEXT = "The file could not be read ({error}). Please upload a valid export from OpenGym, Strong or Hevy."
