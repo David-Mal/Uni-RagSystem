@@ -1,3 +1,4 @@
 max_steps: 12
-timeout_seconds: 60
+# Wall time for the whole loop after loading the model. Allow for CPU-only inference.
+timeout_seconds: 300
 max_new_tokens: 512

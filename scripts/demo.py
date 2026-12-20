@@ -1,10 +1,14 @@
-"""Run controller A end to end on one export and print the answer (issue D13, Week 12 demo).
+"""Run a controller end to end on one export and print the answer (issue D13, Week 12 demo).
 
 Usage (from the repo root)::
 
     uv run --group rag --group mcp python scripts/demo.py
     uv run --group rag --group mcp python scripts/demo.py data/fixtures/opengym/david_anonymized.csv -m "why is my bench stuck?"
     uv run --group rag --group mcp python scripts/demo.py --stub-models --json
+    uv run --group ml python scripts/demo.py --controller B --stub-models --json
+
+Controller B uses the local Qwen/Qwen3-1.7B base model with greedy Outlines decoding. The first run downloads
+the weights. The step, wall time and token limits are in configs/controller_b.yaml.
 
 Without trained gate models every note counts as unassessed, so the fail-safe leaves its exercises out (plan §5.3).
 ``--stub-models`` replaces both model signals with "green" to show a full analysis; the gate rules still run. It is
@@ -52,6 +56,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.stub_models:
         print("(demo: model signals stubbed as green; the gate rules still ran)")
     print(f"tool calls: {', '.join(answer.tool_calls) or 'none'}\n")
+    if answer.stop_reason:
+        print(f"controller stop: {answer.stop_reason}")
     print(answer.text)
     if args.json and answer.labels is not None:
         print("\n" + answer.labels.model_dump_json(indent=2))

@@ -10,6 +10,7 @@ from typing import Any
 
 from jsonschema import Draft202012Validator
 
+from src.orchestrator.actions import INJECTED
 from src.schemas.enums import HypothesisLabel
 from src.schemas.models import Claim
 
@@ -21,10 +22,7 @@ _MODEL_TOOLS = frozenset({
     "retrieve_knowledge",
 })
 _HOST_ARGUMENTS = frozenset({
-    "log_id",
-    "allowed_exercise_ids",
-    "excluded_exercise_ids",
-    "allowed_hypotheses",
+    *INJECTED,
     "bodyweight_kg",
     # Keep data windows and retrieval fan-out at the dispatcher/server defaults.
     "weeks",

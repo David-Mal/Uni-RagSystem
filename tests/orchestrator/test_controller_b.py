@@ -20,7 +20,9 @@ from src.gate.gate import AgentContext, assess
 from src.gate.signals import GateSignals
 from src.ingest import CanonicalSet, CanonicalSets, open_store
 from src.mcp_server.schemas import TOOL_INPUT_MODELS
+from src.orchestrator import controller_b
 from src.orchestrator.controller_b import ControllerBResult, make_action_selector, run_controller_b
+from src.orchestrator.run import analyze
 from src.schemas.enums import EvidenceLevel, HypothesisLabel
 from src.schemas.models import Claim
 from src.tools.common import Provenance, Value
@@ -29,6 +31,7 @@ from src.tools.retrieve_knowledge import KnowledgeChunk, KnowledgeResult
 from src.tools.sufficiency import SufficiencyResult
 from src.tools.weekly_sets import WeeklySetsResult
 from src.training import run_baseline
+from tests.orchestrator.helpers import BENCH as BENCH_NAME, sessions
 
 BENCH = "Barbell_Bench_Press_-_Medium_Grip"
 SQUAT = "Barbell_Squat"
@@ -311,3 +314,57 @@ def test_finish_rejects_references_that_were_not_observed(
     assert result.trace[2].code in script.prompts[3]
     assert result.claims[0].numbers == [VALUE_ID]
     assert not result.claims[0].citations
+
+
+@pytest.mark.parametrize("invent_number", [False, True])
+def test_analyze_verifies_model_claims(write, signals, monkeypatch, invent_number: bool) -> None:
+    question = "Is my bench press progressing?"
+
+    async def select(prompt, schema):
+        state = json.loads(prompt.split("\n")[-1])
+        assert state["question"] == question
+        observations = state["observations"]
+        if not observations:
+            return json.dumps(_call(CHECK))
+        if len(observations) == 1:
+            assert "e1rm_trend" in observations[0]["summary"]["allowed_analyses"]
+            return json.dumps(_call(STRENGTH, exercise_id=BENCH))
+        summary = observations[-1]["summary"]
+        assert "rpe_drift" not in summary
+        slope = summary["e1rm_slope"]["value_id"]
+        return json.dumps({"action": "finish", "claims": [{
+            "hypothesis_label": "stagnant_load_progression", "evidence_level": "weak",
+            "exercise_id": BENCH, "numbers": [slope], "citations": [],
+            "text": "The slope was 999 kg per week." if invent_number else "The estimated strength trend was flat.",
+        }]})
+
+    monkeypatch.setattr(controller_b, "controller_model", lambda: (None, None))
+    monkeypatch.setattr(controller_b, "make_action_selector", lambda *_: select)
+    path = write(sessions(BENCH_NAME, [0, 7, 14, 21]))
+    answer = analyze(path, question, controller="B", signals=signals, transport="in_process")
+    assert answer.tool_calls == ["ingest_workout_log", CHECK, STRENGTH]
+    assert answer.stop_reason == "finished"
+    assert [s.action for s in answer.trace] == [CHECK, STRENGTH, "finish"]
+    assert answer.labels is not None
+    if invent_number:
+        assert answer.verification == "none"
+        assert not answer.labels.hypotheses and answer.labels.abstention.abstain == "full"
+        assert "999" not in answer.text
+    else:
+        assert answer.verification == "verified"
+        hypothesis, = answer.labels.hypotheses
+        assert hypothesis.exercise_id == BENCH and hypothesis.value_ids[0] in answer.trace[1].value_ids
+        assert "estimated strength trend was flat" in answer.text
+
+
+def test_analyze_reports_exhausted_budget(write, signals, monkeypatch) -> None:
+    async def repeat_check(prompt, schema):
+        return json.dumps(_call(CHECK))
+
+    monkeypatch.setattr(controller_b, "controller_model", lambda: (None, None))
+    monkeypatch.setattr(controller_b, "make_action_selector", lambda *_: repeat_check)
+    path = write(sessions(BENCH_NAME, [0, 7, 14, 21]))
+    answer = analyze(path, controller="B", signals=signals, transport="in_process")
+    assert answer.tool_calls == ["ingest_workout_log", CHECK]
+    assert answer.stop_reason == "step_budget" and answer.trace[-1].code == "repeated_call"
+    assert answer.labels.abstention.abstain == "full" and "step limit" in answer.text
