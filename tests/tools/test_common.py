@@ -100,3 +100,39 @@ def test_bad_config_file_is_rejected(tmp_path: Path) -> None:
     path.write_text("- 1\n", encoding="utf-8")
     with pytest.raises(ValueError, match="mapping"):
         load_indicator_config(path)
+
+
+def test_hypothesis_keys_are_all_in_the_spec_and_consistent() -> None:
+    # spec §8: every [hypotheses.*] key is in the config and every config key is in the spec
+    cfg = load_indicator_config()["hypotheses"]
+    text = SPEC.read_text(encoding="utf-8")
+    assert sorted(cfg) == sorted(set(re.findall(r"\[hypotheses\.([a-z0-9_]+)\]", text)))
+    assert cfg["volume_supported_below"] < cfg["volume_weak_below"]
+    assert cfg["spike_weak_ratio"] < cfg["spike_supported_ratio"]
+    assert cfg["frequency_weak_gap_days"] < cfg["frequency_supported_gap_days"]
+    # a gap above max_gap_days is a full abstention (§6 check 2), so both gap bounds must stay at or below it
+    assert cfg["frequency_supported_gap_days"] <= load_indicator_config()["sufficiency"]["max_gap_days"]
+    assert set(cfg["quality_flags"]) <= {"unit_mix", "implausible_weight", "implausible_rpe", "duplicate_set"}
+    # the confounder topics are the simulator's tags (src/sim/workouts.py)
+    assert sorted(cfg["confounder_terms"]) == ["illness", "sleep_loss", "travel"]
+    terms = [t for group in cfg["confounder_terms"].values() for t in group]
+    assert all(t == t.lower().strip() and t for t in terms) and len(terms) == len(set(terms))
+
+
+def test_spec_examples_of_hypothesis_rules_match_the_thresholds() -> None:
+    # the numbers of the §8.4 worked examples against the config, so that a retuned threshold forces an edited example
+    cfg = load_indicator_config()["hypotheses"]
+    assert (
+        18 / 6 < cfg["volume_supported_below"]
+        and 6 / 6 < cfg["volume_weak_below"]
+        and 2 < cfg["volume_min_logged_weeks"]
+    )
+    assert (
+        1300 / 275 >= cfg["spike_supported_ratio"]
+        and cfg["spike_weak_ratio"] <= 1400 / 1000 < cfg["spike_supported_ratio"]
+    )
+    assert max(3, 4, 10, 4, 3, 4, 3, 4, 3) >= cfg["frequency_supported_gap_days"]
+    assert cfg["frequency_weak_gap_days"] <= 8 < cfg["frequency_supported_gap_days"]
+    assert 6 >= cfg["stagnation_min_sessions_supported"] > 4
+    assert 30 - 24 <= cfg["confounder_recent_days"] < 30 - 2 < 42
+    assert "slept badly" in cfg["confounder_terms"]["sleep_loss"] and "flight" in cfg["confounder_terms"]["travel"]

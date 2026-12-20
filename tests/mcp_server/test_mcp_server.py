@@ -174,9 +174,10 @@ def test_index_is_optional_and_loaded_when_built(tmp_path: Path) -> None:
 
 def test_no_mcp_import_outside_server_module() -> None:
     src_dir = REPO_ROOT / "src"
-    allowed = (src_dir / "mcp_server" / "server.py").resolve()
+    # the server registration and the orchestrator's client session (plan §5.7) are the only SDK-dependent modules
+    allowed = {(src_dir / "mcp_server" / "server.py").resolve(), (src_dir / "orchestrator" / "tools.py").resolve()}
     for py_file in src_dir.rglob("*.py"):
-        if py_file.resolve() == allowed:
+        if py_file.resolve() in allowed:
             continue
         tree = ast.parse(py_file.read_text(encoding="utf-8"))
         for node in ast.walk(tree):
