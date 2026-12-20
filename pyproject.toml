@@ -9,6 +9,7 @@ dependencies = []
 [dependency-groups]
 core = [
     "duckdb>=1.4",
+    "jsonschema>=4.23",
     "pandas>=2.2,<4",
     "pydantic>=2.11,<3",
     "pyyaml>=6.0",
@@ -31,7 +32,6 @@ ml = [
     "trl>=0.19",
 ]
 dev = [
-    "jsonschema>=4.23",
     "pytest>=8.3",
     "ruff>=0.11",
 ]

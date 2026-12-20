@@ -8,10 +8,9 @@ e1RM and drift for every eligible exercise, uncoupled load), labels from the rul
 from __future__ import annotations
 
 from collections.abc import Mapping
-from dataclasses import dataclass, field
-from datetime import date
 from typing import Any
 
+from src.orchestrator.controller import AgentOutput, LocalFacts
 from src.orchestrator.labels import HypothesisAssertion, RuleInputs, assert_hypotheses
 from src.orchestrator.tools import ToolSession
 from src.schemas import EvidenceLevel, HypothesisLabel
@@ -38,27 +37,6 @@ QUERY: dict[HypothesisLabel, str] = {
     HypothesisLabel.LOGGING_QUALITY_ISSUE: "logging RPE and training data quality",
     HypothesisLabel.CONFOUNDER_PRESENT: "sleep illness and travel as confounders of training progress",
 }
-
-
-@dataclass(frozen=True)
-class LocalFacts:
-    """What the orchestrator knows from its own ingest of the file, after the gate (allowed exercises only)."""
-
-    ingest_flags: tuple[str, ...] = ()
-    notes: tuple[tuple[date, str], ...] = ()
-    as_of: date | None = None
-    focus_exercise: str | None = None
-    exercise_names: Mapping[str, str] = field(default_factory=dict)
-
-
-@dataclass
-class AgentOutput:
-    """What a controller returns to the orchestrator."""
-
-    sufficiency: dict[str, Any]
-    assertions: list[HypothesisAssertion]
-    claims: list[dict[str, Any]]
-    tool_results: list[dict[str, Any]]
 
 
 def claim_for(a: HypothesisAssertion, citations: list[str]) -> dict[str, Any]:
