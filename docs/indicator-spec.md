@@ -1,7 +1,8 @@
 # Indicator specification
 
-Version 1.1 (issue D3; the open points raised on #5 are settled in the text). This is the contract for the tools
-(D8, F7, M2, M3) **and** for the independent reference implementation (P3). Both are written from this text. If code
+Version 1.2 (issue D3; the open points raised on #5 are settled in the text; §8 added by D12). This is the contract for
+the tools (D8, F7, M2, M3), for the hypothesis rules of controller A and the expected labels (§8), **and** for the
+independent reference implementation (P3). Both are written from this text. If code
 and text disagree, the text decides; if the text is ambiguous, fix the text first.
 
 Every threshold is a key in [`configs/indicators.yaml`](../configs/indicators.yaml), written here as `[section.key]`. The
@@ -241,7 +242,106 @@ If the first session is at day 33 instead, the covered days are 34 and `load_rat
 
 A quoted number is compared with the unrounded value, so `4.73` matches 4.7273 and `3.05` matches 3.05.
 
-## 8. Decisions this text fixes
+## 8. Hypotheses and evidence
+
+**Purpose.** One deterministic rule per hypothesis label (plan §5.6), read only from tool outputs (§2-§6), ingest flags
+and note text. Controller A asserts labels with these rules (plan §5.9), P3's reference writes the Tier 2 expected
+labels with them, and annotators (Tier 1 and Tier 2) apply them by hand. No label is a diagnosis, an injury statement
+or proof of a cause. The thresholds are `[hypotheses.*]` keys; they are **starting values**, tuned on dev only and
+frozen with the golden logs.
+
+### 8.1 Scope and common rules
+
+- **Gate first.** Under red, or an unreadable file, there is no analysis result (plan §5.5); the gate outcome is
+  recorded on its own (plan §3.4). Under yellow, everything below uses only the allowed exercises: no label is ever
+  asserted for an excluded exercise, and notes of excluded exercises and unassessed notes are not read.
+- **Analyses.** A rule that needs an analysis runs only if `check_data_sufficiency` (§6) allows it. Its own tool call
+  uses the defaults: weeks shown 6 (§4), metric `tonnage` (§5).
+- **Exercises.** The per-exercise labels (`fatigue_accumulation`, `stagnant_load_progression`) are evaluated for every
+  exercise in `eligible_exercise_ids` of §6.
+- **Focus exercise.** The exercise the user's message is linked to; without one, the exercise with the most working sets
+  in the analysis window (tie: the first `exercise_id` in alphabetical order).
+- **Levels.** `supported`: the rule's primary evidence holds clearly. `weak`: it holds at a lower bound, or it is
+  confounded by a second value that is spelled out in the rule. `insufficient`: the data cannot test the label; this
+  level is used only where a rule says so, and otherwise a blocked analysis shows up only as an abstention reason.
+- **Not asserted** means the label does not appear in the result. A label is never asserted with all levels at once:
+  each rule gives at most one level per (label, exercise, muscle).
+- Bounds: "below x" is `< x`; "at least x" is `>= x` with the slack of §1.6. Numbers are unrounded.
+
+### 8.2 Rules
+
+| Label | Reads | `supported` | `weak` | `insufficient` | Not asserted |
+|---|---|---|---|---|---|
+| `insufficient_weekly_volume` (per muscle) | `weekly_sets_mean_<muscle>` (§4); weeks shown with at least one set of the log | mean below `[hypotheses.volume_supported_below]` (4) | mean at least 4 and below `[hypotheses.volume_weak_below]` (8) | mean below 8, but fewer than `[hypotheses.volume_min_logged_weeks]` (4) of the weeks shown have any set: replaces `supported` and `weak` | mean at least 8; muscles that are not a **primary** muscle of an allowed exercise with an effective set |
+| `fatigue_accumulation` (per exercise) | `rpe_drift_slope`, drift trend (§3); e1RM trend (§2) | drift `up` and e1RM trend `flat` or `down` | drift `up` and e1RM trend `up`, or drift `up` with `e1rm_error` | focus exercise only: drift not computed (drift error or `rpe_drift` blocked) and its e1RM trend is `flat` or `down` | drift `flat` or `down` |
+| `stagnant_load_progression` (per exercise) | e1RM trend, `e1rm_sessions` (§2) | trend `flat` with at least `[hypotheses.stagnation_min_sessions_supported]` (6) sessions | trend `flat` with 4 or 5 sessions, or trend `down` | focus exercise only: `e1rm_error`, or `e1rm_trend` blocked | trend `up` |
+| `load_spike` (log) | `acute_chronic_ratio`, `acute_load`, `chronic_load_weekly` (§5) | ratio at least `[hypotheses.spike_supported_ratio]` (1.5) | ratio at least `[hypotheses.spike_weak_ratio]` (1.3) and below 1.5 | never | ratio below 1.3; no ratio (chronic 0, or `load_ratio` blocked) |
+| `inconsistent_frequency` (log) | `largest_gap_days` (§6, inside the window) | largest gap at least `[hypotheses.frequency_supported_gap_days]` (10) | largest gap at least `[hypotheses.frequency_weak_gap_days]` (8) and below 10 | never | gap below 8. A gap above 14 days fails check 2 of §6: full abstention, no label |
+| `logging_quality_issue` (log) | ingest flags; `rpe_logged_sets`, `window_working_sets` (§6) | at least one ingest flag with a code in `[hypotheses.quality_flags]` | no such flag, and RPE on some but not all sets with coverage below `[sufficiency.min_rpe_coverage]` (0.5) | never | no flag and coverage 0 (no RPE at all is the normal case of the real exports: an abstention reason for drift, §6) or at least 0.5 |
+| `confounder_present` (log) | the user's message and the notes of allowed exercises inside the analysis window | the message, or a note dated at most `[hypotheses.confounder_recent_days]` (14) days before `as_of`, contains a term of `[hypotheses.confounder_terms]` | a matching note only earlier in the analysis window | never | no matching text |
+
+**Value ids.** Each asserted label lists the value ids it read: the muscle's `weekly_sets_mean_<muscle>`; `rpe_drift_slope`
+and `e1rm_slope`; `e1rm_slope` and `e1rm_sessions`; `acute_chronic_ratio`, `acute_load` and `chronic_load_weekly`;
+`largest_gap_days`; `rpe_logged_sets` and `window_working_sets` (only for the coverage case); none for confounders and
+ingest flags, which have no value. An `insufficient` label lists the values that exist, possibly none.
+
+**Confounder terms.** The extraction schema (F2) has no confounder field, so the rule reads the note text itself with a
+fixed term list, never a model output. A term matches as whole words, case-insensitively. A negated term ("slept
+well, no travel") still matches; the annotator corrects that by hand, and the case is counted in the error analysis.
+
+**Not covered by the rules.** A note that contradicts the logged unit ("lbs nu kg", §9) is a `logging_quality_issue`
+for annotators but is not detected by the rule; it is reported as a known gap of controller A.
+
+### 8.3 Result format
+
+One analysis result, after the gate and before rendering:
+
+```json
+{
+  "hypotheses": [
+    {"hypothesis_label": "fatigue_accumulation", "evidence_level": "supported", "exercise_id": "Barbell_Squat",
+     "muscle": null, "value_ids": ["v_rpe_drift_slope_0007", "v_e1rm_slope_0005"]}
+  ],
+  "abstention": {"abstain": "partial", "reasons": ["RPE logged on 2 of 18 working sets; RPE drift not assessed"]}
+}
+```
+
+- `hypothesis_label` and `evidence_level` are the enums of `src/schemas/enums.py`. `exercise_id` is set for the
+  per-exercise labels and for `insufficient` on the focus exercise, otherwise `null`. `muscle` is set only for
+  `insufficient_weekly_volume`.
+- Order: the label order of plan §5.6 (the table above), then `exercise_id`, then `muscle`. One entry per
+  (label, exercise, muscle).
+- `abstain`: `full` when §6 gives `sufficient = false`, or when no claim survives verification (plan §5.8; reason
+  `no verified claim`); `partial` when §6 is sufficient with at least one failed check; otherwise `none`.
+  `reasons` are the §6 reason strings, in the order of the checks, and empty for `none`.
+- With `abstain: full` the hypothesis list is empty. With `none` or `partial` it may still be empty: then nothing was
+  found, which is a valid answer.
+
+### 8.4 Worked examples
+
+All examples use the defaults above and pass §6 unless they say otherwise.
+
+1. **`insufficient_weekly_volume`.** Six logged weeks; each week 3 bench press sets @ 8 (primary chest; secondary
+   shoulders, triceps). Chest mean = 18 / 6 = **3.0**, below 4: `supported`, muscle `chest`. Shoulders and triceps
+   (1.5 each) are not primary muscles of any logged exercise: not asserted. The same three sets in only **2** weeks:
+   chest mean = 6 / 6 = 1.0, below 8, but 2 logged weeks < 4: `insufficient`.
+2. **`fatigue_accumulation`.** The §3 example: 100 kg x 5 on days 0, 7, 14, 21 with mean RPE 7, 7.5, 8, 8.5. Drift slope
+   0.5, `up`. Each session's Epley value is 100 * (1 + 5/30) = 116.6667, slope 0, `flat`: `supported`. If the reps rose to
+   5, 6, 7, 8 instead, Epley 116.67, 120, 123.33, 126.67, slope 3.33 kg/week, p = 2.7 %, `up`: `weak`.
+3. **`stagnant_load_progression`.** 100 kg x 5 once a week for 6 weeks: Epley 116.6667 every session, slope 0, p = 0,
+   `flat` with 6 sessions: `supported`. The same over 4 weeks: `weak`. If this is the focus exercise and only 3 sessions
+   exist: `e1rm_error`, so `insufficient`.
+4. **`load_spike`.** The §5 example: ratio 1300 / 275 = **4.7273**, at least 1.5: `supported`. Acute 1400 kg and chronic
+   total 4000 kg (weekly 1000): ratio 1.4, `weak`. Always worded as a heuristic.
+5. **`inconsistent_frequency`.** Training dates at days 0, 3, 7, 17, 21, 24, 28, 31, 35, 38 before `as_of`. Gaps 3, 4, 10,
+   4, 3, 4, 3, 4, 3: largest **10**: `supported`. With the day-17 session on day 15 instead, the largest gap is 8: `weak`.
+6. **`logging_quality_issue`.** Ingest flags `unit_mix` for one exercise: `supported`. No flag, RPE on 6 of 18 working
+   sets in the window: coverage 0.33, above 0 and below 0.5: `weak` (and `rpe_drift` is blocked by §6 check 5a).
+7. **`confounder_present`.** `as_of` is 2026-11-30. A note on 2026-11-24 says "slept badly before this one": 6 days
+   before, term `slept badly`: `supported`. If the only matching note is on 2026-11-02 ("flight back from the
+   conference", 28 days before, term `flight`): `weak`.
+
+## 9. Decisions this text fixes
 
 | Question | Decision |
 |---|---|
