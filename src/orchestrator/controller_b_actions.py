@@ -98,18 +98,49 @@ def build_action_schema(
     return schema
 
 
-def decoding_schema(schema: dict[str, Any]) -> dict[str, Any]:
+def decoding_schema(
+    schema: dict[str, Any], value_ids: Collection[str], chunk_ids: Collection[str],
+    calls: Mapping[str, list[dict[str, Any]]] | None = None,
+) -> dict[str, Any]:
     """Keep generated numbers in the evidence IDs. The renderer supplies the actual values.
 
     The host still accepts and verifies externally supplied claims with matching numbers in their text.
     """
     constrained = deepcopy(schema)
-    for branch in constrained.get("oneOf", []):
-        claims = branch["properties"].get("claims")
+    remaining = []
+    for branch in constrained["oneOf"]:
+        properties = branch["properties"]
+        name = properties["action"]["enum"][0]
+        previous = (calls or {}).get(name, [])
+        if previous:
+            arguments = properties["arguments"]
+            options = arguments["properties"]
+            if not options:
+                continue  # No other way to call this tool.
+            if len(options) == 1:
+                key, field = next(iter(options.items()))
+                if "enum" in field:
+                    used = {args.get(key) for args in previous}
+                    field["enum"] = [option for option in field["enum"] if option not in used]
+                    if not field["enum"]:
+                        continue
+                    if field.get("default") in used:
+                        arguments["required"] = [key]
+        remaining.append(branch)
+        claims = properties.get("claims")
         if claims:
-            # Also exclude JSON escapes so a digit cannot be spelled with a Unicode escape.
+            claim = claims["items"]
+            fields = claim["properties"]
+            # English prose only. The verifier also treats subscripts and fractions as numeric.
             # Outlines prioritizes minLength over pattern, so enforce nonempty text in the pattern itself.
-            claims["items"]["properties"]["text"] = {"type": "string", "pattern": r'^[^"\\\x00-\x1f0-9]+$'}
+            fields["text"] = {"type": "string", "pattern": r"^[A-Za-z][A-Za-z ,.'()!?-]*$"}
+            for name, ids in (("numbers", value_ids), ("citations", chunk_ids)):
+                if ids:
+                    fields[name]["items"] = {"type": "string", "enum": sorted(ids)}
+                else:
+                    fields[name]["maxItems"] = 0
+                claim["required"].append(name)
+    constrained["oneOf"] = remaining
     return constrained
 
 

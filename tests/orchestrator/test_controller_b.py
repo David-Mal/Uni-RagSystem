@@ -21,6 +21,7 @@ from src.gate.signals import GateSignals
 from src.ingest import CanonicalSet, CanonicalSets, open_store
 from src.mcp_server.schemas import TOOL_INPUT_MODELS
 from src.orchestrator import controller_b
+from src.orchestrator.answer import INSUFFICIENT_TEXT, render_claims
 from src.orchestrator.controller_b import ControllerBResult, make_action_selector, run_controller_b
 from src.orchestrator.controller_b_actions import build_action_schema, decoding_schema
 from src.orchestrator.run import analyze
@@ -169,12 +170,29 @@ def test_generated_claim_puts_quantities_only_in_references(context: AgentContex
     schema = build_action_schema(
         TOOL_SCHEMAS, allowed_exercise_ids=context.allowed_exercise_ids, allowed_hypotheses=context.allowed_hypotheses,
     )
-    constrained = Draft202012Validator(decoding_schema(schema))
+    constrained = Draft202012Validator(decoding_schema(schema, [VALUE_ID], []))
     claim = _finish()
     assert Draft202012Validator(schema).is_valid(claim)
     assert not constrained.is_valid(claim)
+    claim["claims"][0]["text"] = "The E₁RM trend is flat."
+    assert not constrained.is_valid(claim)
     claim["claims"][0]["text"] = "Weekly training volume is low."
     assert constrained.is_valid(claim)
+    claim["claims"][0]["numbers"] = ["v_unknown_0001"]
+    assert not constrained.is_valid(claim)
+    claim["claims"][0]["numbers"] = [VALUE_ID]
+    claim["claims"][0]["citations"] = [CHUNK_ID]
+    assert not constrained.is_valid(claim)
+    assert Draft202012Validator(decoding_schema(schema, [VALUE_ID], [CHUNK_ID])).is_valid(claim)
+
+
+def test_insufficient_evidence_cannot_render_a_positive_conclusion() -> None:
+    claim = _finish()["claims"][0]
+    claim.update(evidence_level="insufficient", text="Weekly training volume is definitely low.")
+    value = Value.model_validate(_responses()[VOLUME]["values"][0])
+    rendered = "\n".join(render_claims([claim], {VALUE_ID: value}))
+    assert INSUFFICIENT_TEXT in rendered and "definitely" not in rendered
+    assert "2 sets" in rendered
 
 
 def test_premature_analysis_gets_precondition_feedback_and_can_be_retried(context: AgentContext) -> None:
@@ -200,11 +218,27 @@ def test_explicit_and_implicit_defaults_are_the_same_tool_call(context: AgentCon
     result = script.run(context)
 
     assert script.calls == [(CHECK, {}), (LOAD, {"metric": "tonnage"})]
+    remaining = Draft202012Validator(script.schemas[2])
+    assert not remaining.is_valid(_call(CHECK))
+    assert not remaining.is_valid(_call(LOAD))
+    assert not remaining.is_valid(_call(LOAD, metric="tonnage"))
+    assert remaining.is_valid(_call(LOAD, metric="rpe_weighted"))
     assert result.stop_reason == "abstained"
     duplicate = result.trace[2]
     assert duplicate.action == LOAD and not duplicate.dispatched
     assert duplicate.code is not None
     assert duplicate.code in script.prompts[3]
+
+
+def test_decoding_removes_only_completed_exercise_calls() -> None:
+    schema = build_action_schema(
+        TOOL_SCHEMAS, allowed_exercise_ids=[BENCH, SQUAT], allowed_hypotheses=list(HypothesisLabel),
+    )
+    calls = {STRENGTH: [{"exercise_id": BENCH}]}
+    remaining = Draft202012Validator(decoding_schema(schema, [], [], calls))
+    assert not remaining.is_valid(_call(STRENGTH, exercise_id=BENCH))
+    assert remaining.is_valid(_call(STRENGTH, exercise_id=SQUAT))
+    assert Draft202012Validator(schema).is_valid(_call(STRENGTH, exercise_id=BENCH))
 
 
 def test_step_budget_counts_rejected_proposals_and_stops_generation(context: AgentContext, tmp_path: Path) -> None:

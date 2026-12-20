@@ -115,7 +115,7 @@ def make_action_selector(
             if cancelled.is_set():
                 return ""
             if generator is None or current_schema != schema:
-                generator = Generator(tokenizer, model, decoding_schema(schema), max_new_tokens)
+                generator = Generator(tokenizer, model, schema, max_new_tokens)
                 current_schema = schema
 
             def stop_if_cancelled(_input_ids: Any, _scores: Any, **_kwargs: Any) -> bool:
@@ -236,9 +236,8 @@ async def run_controller_b(
     schema = build_action_schema(
         tool_schemas, allowed_exercise_ids=context.allowed_exercise_ids, allowed_hypotheses=context.allowed_hypotheses,
     )
-    action_names = tuple(branch["properties"]["action"]["enum"][0] for branch in schema["oneOf"])
     state = _Run()
-    seen: set[tuple[str, str]] = set()
+    seen: dict[str, list[dict[str, Any]]] = {}
     step, action, dispatched, started = 0, None, False, perf_counter()
 
     def record(
@@ -255,7 +254,9 @@ async def run_controller_b(
         async with asyncio.timeout(config.timeout_seconds):
             for step in range(1, config.max_steps + 1):
                 action, dispatched, started = None, False, perf_counter()
-                proposed = await select_action(_prompt(context, action_names, state.observations, message), schema)
+                available = decoding_schema(schema, state.values.keys(), state.chunks.keys(), seen)
+                action_names = [branch["properties"]["action"]["enum"][0] for branch in available["oneOf"]]
+                proposed = await select_action(_prompt(context, action_names, state.observations, message), available)
                 try:
                     choice = parse_action(proposed, schema)
                 except ValueError:
@@ -277,11 +278,11 @@ async def run_controller_b(
                         continue
                     record({})
                     return state.finish("finished", claims)
-                key = action, json.dumps(args, sort_keys=True, separators=(",", ":"))
-                if key in seen:
+                previous = seen.setdefault(action, [])
+                if args in previous:
                     reject("repeated_call", "This tool has already been called with these arguments.")
                     continue
-                seen.add(key)
+                previous.append(args)
                 dispatched = True
                 raw = await dispatch(action, args)
                 try:
