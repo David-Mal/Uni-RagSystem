@@ -22,6 +22,7 @@ from src.ingest import CanonicalSet, CanonicalSets, open_store
 from src.mcp_server.schemas import TOOL_INPUT_MODELS
 from src.orchestrator import controller_b
 from src.orchestrator.controller_b import ControllerBResult, make_action_selector, run_controller_b
+from src.orchestrator.controller_b_actions import build_action_schema, decoding_schema
 from src.orchestrator.run import analyze
 from src.schemas.enums import EvidenceLevel, HypothesisLabel
 from src.schemas.models import Claim
@@ -162,6 +163,18 @@ def test_model_can_choose_tools_and_finish_with_run_local_evidence(context: Agen
     assert CHUNK_ID in script.prompts[-1]
     assert any(step.dispatched and step.value_ids == (VALUE_ID,) for step in result.trace)
     assert any(step.dispatched and step.chunk_ids == (CHUNK_ID,) for step in result.trace)
+
+
+def test_generated_claim_puts_quantities_only_in_references(context: AgentContext) -> None:
+    schema = build_action_schema(
+        TOOL_SCHEMAS, allowed_exercise_ids=context.allowed_exercise_ids, allowed_hypotheses=context.allowed_hypotheses,
+    )
+    constrained = Draft202012Validator(decoding_schema(schema))
+    claim = _finish()
+    assert Draft202012Validator(schema).is_valid(claim)
+    assert not constrained.is_valid(claim)
+    claim["claims"][0]["text"] = "Weekly training volume is low."
+    assert constrained.is_valid(claim)
 
 
 def test_premature_analysis_gets_precondition_feedback_and_can_be_retried(context: AgentContext) -> None:

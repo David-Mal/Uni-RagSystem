@@ -98,6 +98,21 @@ def build_action_schema(
     return schema
 
 
+def decoding_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Keep generated numbers in the evidence IDs. The renderer supplies the actual values.
+
+    The host still accepts and verifies externally supplied claims with matching numbers in their text.
+    """
+    constrained = deepcopy(schema)
+    for branch in constrained.get("oneOf", []):
+        claims = branch["properties"].get("claims")
+        if claims:
+            # Also exclude JSON escapes so a digit cannot be spelled with a Unicode escape.
+            # Outlines prioritizes minLength over pattern, so enforce nonempty text in the pattern itself.
+            claims["items"]["properties"]["text"] = {"type": "string", "pattern": r'^[^"\\\x00-\x1f0-9]+$'}
+    return constrained
+
+
 def _unique_object(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     result = dict(pairs)
     if len(result) != len(pairs):
