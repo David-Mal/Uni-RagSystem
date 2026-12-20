@@ -17,7 +17,7 @@ from pydantic import BaseModel, ConfigDict, Field, ValidationError
 from src.gate.gate import AgentContext
 from src.mcp_server.schemas import TOOL_OUTPUT_MODELS, ToolErrorOutput
 from src.orchestrator.controller import ActionTrace, AgentOutput, LocalFacts, controller_model
-from src.orchestrator.controller_b_actions import build_action_schema, parse_action
+from src.orchestrator.controller_b_actions import build_action_schema, decoding_schema, parse_action
 from src.orchestrator.labels import HypothesisAssertion
 from src.orchestrator.tools import ToolSession
 from src.schemas.models import Claim
@@ -115,7 +115,7 @@ def make_action_selector(
             if cancelled.is_set():
                 return ""
             if generator is None or current_schema != schema:
-                generator = Generator(tokenizer, model, schema, max_new_tokens)
+                generator = Generator(tokenizer, model, decoding_schema(schema), max_new_tokens)
                 current_schema = schema
 
             def stop_if_cancelled(_input_ids: Any, _scores: Any, **_kwargs: Any) -> bool:

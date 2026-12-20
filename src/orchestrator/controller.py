@@ -54,11 +54,14 @@ class AgentOutput:
 def controller_model() -> tuple[Any, Any]:
     """Load the base model only for a gated model request. Keep its native weight precision on CPU."""
     try:
+        import torch
         from transformers import AutoModelForCausalLM, AutoTokenizer
     except ImportError as exc:
         raise RuntimeError("Model controllers require the ml group. Run `uv sync --locked --group ml`.") from exc
 
     name = "Qwen/Qwen3-1.7B"
     tokenizer = AutoTokenizer.from_pretrained(name)
-    model = AutoModelForCausalLM.from_pretrained(name, device_map="auto", dtype="auto")
+    # On a CPU-only host automatic device placement can offload layers to disk for every token.
+    placement = "auto" if torch.cuda.is_available() else None
+    model = AutoModelForCausalLM.from_pretrained(name, device_map=placement, dtype="auto")
     return tokenizer, model.eval()
