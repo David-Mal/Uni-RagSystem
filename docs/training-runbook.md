@@ -174,35 +174,45 @@ max length 256, on a GTX 1050 Ti (4 GB, fp32):
   - A classifier run is short (1500 items, 3 epochs, batch 16, about 280 steps).
   - For the evaluation, keep the browser tab active or use a committed Kaggle run.
 
-## 5. Adapters: the team adapter repo
+## 5. Team adapter repository on Hugging Face
 
-- **Where.** Adapters are stored in one private Hugging Face model repo of the team: `<team-org>/uni-ragsystem-adapters`.
-  - Blaga sets up the organization and the repo in #162. `<team-org>` is replaced here once it exists.
-  - Every member is a member of the `<team-org>` organization with write access.
-  - To get access, post your Hugging Face username on #162.
-- **Why Hugging Face and not a shared Drive.**
-  - It works the same on Colab and Kaggle, with the `HF_TOKEN` the runs need anyway.
-  - It keeps a version history.
-  - `run_baseline.py` can load an adapter from it after a download.
-- **Layout.** `<experiment>/<name>/<run_id>/`, for example `E3/qwen_seed13/20261210-101500/`. It holds the whole
-  `adapter/` folder: `adapter_model.safetensors`, `adapter_config.json` and the tokenizer files.
+The [uni-ragsystem organization](https://huggingface.co/uni-ragsystem) owns the private model repository
+[`uni-ragsystem/uni-ragsystem-adapters`](https://huggingface.co/uni-ragsystem/uni-ragsystem-adapters).
+It keeps a version history so teammates can download a trained adapter from Colab or Kaggle after the original
+training session ends.
 
-Upload after the run:
+**Access.** Post your Hugging Face username on [issue #162](https://github.com/David-Mal/Uni-RagSystem/issues/162)
+and accept the organization invitation. Ask for the **Write** role to upload adapters. Use your own token with
+read and write access to this repository. Store it as the `HF_TOKEN` notebook secret described in §2.
+
+**Storage check (#162).** A test file uploaded from Colab and downloaded from the private repository matched the
+original byte for byte and by SHA-256. The test file was then deleted and its removal confirmed in the repository listing.
+
+**Layout.** Upload the contents of the run's `adapter/` directory, including `adapter_model.safetensors`,
+`adapter_config.json` and any tokenizer files, to `<experiment>/<name>/<run_id>/`. Use a separate directory for each run,
+for example `E3/qwen_seed13/20261210-101500/`.
+
+### Upload after training
+
+In the E3 example below, replace `<run>` with the local run directory, `<name>` and `<run_id>` with the experiment
+name and run ID, and `<hash12>` with the first 12 characters of `adapter_sha256` from `run_manifest.json`.
+For a triage classifier, use `E4` in place of `E3`.
 
 ```bash
-!.venv/bin/hf upload <team-org>/uni-ragsystem-adapters <run>/adapter E3/<name>/<run_id> \
-    --commit-message "E3 <name> <run_id>, adapter_sha256 <first 12 characters>"
+!.venv/bin/hf upload uni-ragsystem/uni-ragsystem-adapters "<run>/adapter" "E3/<name>/<run_id>" \
+    --commit-message "E3 <name> <run_id>, adapter_sha256 <hash12>"
 ```
 
-Download and check against the manifest:
+### Download and verify an adapter
 
 ```bash
-!.venv/bin/hf download <team-org>/uni-ragsystem-adapters --include "E3/<name>/<run_id>/*" --local-dir adapters
-!.venv/bin/python -m src.training.provenance adapters/E3/<name>/<run_id>
+!.venv/bin/hf download uni-ragsystem/uni-ragsystem-adapters --include "E3/<name>/<run_id>/*" --local-dir adapters
+!.venv/bin/python -m src.training.provenance "adapters/E3/<name>/<run_id>"
 ```
 
-The printed SHA-256 must equal `adapter_sha256` in the run's `run_manifest.json`. Write the repo path and the first
-12 characters of the hash in the issue comment that reports the run.
+Compare the **full** SHA-256 of `adapter_model.safetensors` with `adapter_sha256` in the run's `run_manifest.json`.
+Once they match, pass the downloaded directory to `run_baseline.py` with `--adapter` for extractor evaluation (§3).
+Include the repository path and the first 12 characters of the hash in the issue comment that reports the run.
 
 ## 6. What every training manifest records
 
