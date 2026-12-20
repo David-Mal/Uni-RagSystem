@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from typing import Any
 
+from src.orchestrator.answer import INSUFFICIENT_TEXT
 from src.orchestrator.controller import AgentOutput, LocalFacts
 from src.orchestrator.labels import HypothesisAssertion, RuleInputs, assert_hypotheses
 from src.orchestrator.tools import ToolSession
@@ -19,7 +20,6 @@ CLAIM_TEXT: dict[HypothesisLabel, str] = {
     HypothesisLabel.LOGGING_QUALITY_ISSUE: "Some logged values are missing, mixed or implausible.",
     HypothesisLabel.CONFOUNDER_PRESENT: "Your notes or message mention sleep loss, illness or travel.",
 }
-INSUFFICIENT_TEXT = "The log does not hold enough data to test this for the exercise you focus on."
 
 QUERY: dict[HypothesisLabel, str] = {
     HypothesisLabel.INSUFFICIENT_WEEKLY_VOLUME: "weekly training volume effective sets per muscle",
