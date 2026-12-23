@@ -10,7 +10,7 @@ Status: **source parsers and D4 integration implemented.** Both formats remain
 > - Strong's `unit_hint` is an argument of `ingest_workout_log`; a file without a unit and without a hint is an error.
 > - Set indices are stored as exported (Strong from 1, Hevy from 0). Distances are stored in kilometres.
 > - Hevy `set_type = failure` means **taken to failure**. Only 0 reps make a set failed (`docs/indicator-spec.md` §1.1).
-> - Negative numbers are errors; an RPE outside 0-10 is flagged and treated as missing.
+> - Negative numbers are errors; an RPE outside 1-10 is flagged and treated as missing (indicator spec §1.1).
 > - Workout duration is parsed but not stored: the canonical model has no field for it.
 
 ## References

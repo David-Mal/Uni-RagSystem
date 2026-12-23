@@ -166,8 +166,9 @@ def create_server(
             "Compute the per-session e1RM series (Epley, Brzycki, RPE-adjusted), its weekly trend, and RPE drift at "
             "comparable load for one exercise_id (valid sets: non-warmup, non-failed, reps<=10). Precondition: "
             "check_data_sufficiency must have been called for log_id in this session, otherwise returns "
-            "ToolError('precondition_failed'). Returns ToolError if there are fewer than 4 valid sessions or the "
-            "exercise is excluded. drift_error says why RPE drift is missing; the e1RM trend is still valid then."
+            "ToolError('precondition_failed'). Returns ToolError if the exercise is unknown or excluded. The two parts "
+            "fail independently: e1rm_error is set with fewer than 4 valid sessions (drift is still reported), and "
+            "drift_error says why RPE drift is missing (the e1RM trend is still valid)."
         ),
     )
     def compute_e1rm_and_drift(

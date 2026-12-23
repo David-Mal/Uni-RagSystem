@@ -171,9 +171,17 @@ def test_unexpected_cells_fail_loudly_with_the_line(
     assert store.log_ids() == []
 
 
-def test_rpe_out_of_range_is_flagged(store: SetStore, tmp_path: Path) -> None:
-    r = ingest(store, edited(tmp_path, rpe="80"))
+@pytest.mark.parametrize("rpe", ["80", "0", "0.5", "10.5"])
+def test_rpe_out_of_range_is_flagged(store: SetStore, tmp_path: Path, rpe: str) -> None:
+    # spec §1.1: an RPE outside [1, 10] is missing
+    r = ingest(store, edited(tmp_path, rpe=rpe))
     assert codes(r) == ["implausible_rpe"] and store.get_sets("u")[0].rpe is None
+
+
+@pytest.mark.parametrize("rpe", ["1", "10"])
+def test_rpe_bounds_are_kept(store: SetStore, tmp_path: Path, rpe: str) -> None:
+    r = ingest(store, edited(tmp_path, rpe=rpe))
+    assert "implausible_rpe" not in codes(r) and store.get_sets("u")[0].rpe == float(rpe)
 
 
 def test_set_and_exercise_notes_are_kept(store: SetStore, tmp_path: Path) -> None:

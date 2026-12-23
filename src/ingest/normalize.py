@@ -63,8 +63,8 @@ def is_failed(reps: int | None, flagged: bool = False) -> bool:
 
 
 def clean_rpe(value: float | None, where: str) -> tuple[float | None, IngestFlag | None]:
-    """Return a usable RPE. A value outside 0-10 becomes missing and is flagged, never clamped."""
-    if value is None or 0 <= value <= 10:
+    """Return a usable RPE. A value outside 1-10 (spec §1.1) becomes missing and is flagged, never clamped."""
+    if value is None or 1 <= value <= 10:
         return value, None
     return None, IngestFlag(code="implausible_rpe", detail=f"{where}: RPE {value:g} ignored")
 

@@ -31,7 +31,7 @@ def build_set(
     workout_note: str,
     superset_id: str | None,
 ) -> tuple[CanonicalSet, IngestFlag | None]:
-    """Normalize one row. Negative numbers are an error; an RPE outside 0-10 is flagged and ignored."""
+    """Normalize one row. Negative numbers are an error; an RPE outside 1-10 is flagged and ignored."""
     for name, value in (("weight", weight), ("reps", reps), ("distance", distance_km), ("duration", duration_s)):
         if value is not None and value < 0:
             raise IngestError(f"data row {row_number}: {name} must not be negative")

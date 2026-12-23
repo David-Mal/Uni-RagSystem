@@ -405,3 +405,12 @@ def test_fixed_messages_have_no_placeholders_and_every_flag_has_a_text() -> None
     for text in texts:
         assert text.strip() == text and not set("{}%") & set(text) and not any(c.isdigit() for c in text)
     assert "healthcare professional" in messages.RED_REFERRAL
+
+
+def test_yellow_disclaimer_fits_every_case_that_shows_it() -> None:
+    # Shown for yellow notes, a yellow message and unassessed green notes (review on #14): it must not claim that a
+    # note mentions discomfort or that a list follows. The renderer lists the excluded exercises.
+    text = messages.YELLOW_DISCLAIMER
+    assert text.startswith("Your notes or message mention discomfort, or could not be fully checked.")
+    assert "listed below" not in text and "Some notes mention" not in text
+    assert "{" not in text and "qualified healthcare professional" in text
