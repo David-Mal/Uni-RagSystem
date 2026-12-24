@@ -62,10 +62,12 @@ def count_quotas(scenarios: Iterable[GroundTruth]) -> QuotaCounts:
             raise ValueError("duplicate scenario_id")
         identifiers.add(scenario.scenario_id)
         clusters.add(scenario.cluster_id)
-        for hypothesis in scenario.expected_hypotheses:
-            labels[hypothesis.label] += 1
-        abstention += scenario.abstain
-        confounders += scenario.has_confounder
+        hypotheses = () if scenario.analysis is None else scenario.analysis.hypotheses
+        asserted = {h.hypothesis_label for h in hypotheses}
+        for label in asserted:
+            labels[label] += 1
+        abstention += scenario.analysis is not None and scenario.analysis.abstention.abstain != "none"
+        confounders += "confounder_present" in asserted
         traps += scenario.has_numeric_trap
     return QuotaCounts(len(identifiers), labels, abstention, confounders, traps, len(clusters))
 

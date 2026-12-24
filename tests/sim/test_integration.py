@@ -5,7 +5,7 @@ import pytest
 
 from src.sim.integration import prepare_development_export
 from src.sim.schema import ExpectedHypothesis, GroundTruth
-from src.schemas.enums import EvidenceLevel, HypothesisLabel, TriageLevel
+from src.schemas.enums import EvidenceLevel, HypothesisLabel
 
 
 def prepare(simulation_families, export_metadata, development_partition, **kwargs):
@@ -40,10 +40,10 @@ def test_confounds_are_blocked_in_export_not_silently_omitted(simulation_familie
 
 def test_merged_f2_enums_are_reused_without_inferred_labels(annotation):
     hypothesis = ExpectedHypothesis("load_spike", "weak")
-    assert hypothesis.label is HypothesisLabel.LOAD_SPIKE
-    assert hypothesis.evidence is EvidenceLevel.WEAK
-    item = annotation(expected_hypotheses=(hypothesis,), gate_outcome="green")
-    assert item.gate_outcome is TriageLevel.GREEN
+    assert hypothesis.hypothesis_label is HypothesisLabel.LOAD_SPIKE
+    assert hypothesis.evidence_level is EvidenceLevel.WEAK
+    item = annotation(gate_outcome="green")
+    assert item.gate_outcome == "green"
     assert GroundTruth.from_json_bytes(item.to_json_bytes()) == item
 
 

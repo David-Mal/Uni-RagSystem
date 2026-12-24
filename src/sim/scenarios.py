@@ -70,6 +70,8 @@ class DevelopmentScenario:
                 raise ValueError("annotation identity/family does not match the scenario")
             if self.expected_annotations.injected_parameters != self.injected_parameters:
                 raise ValueError("annotation parameters do not match the simulated parameters")
+            if self.expected_annotations.seed != self.seed:
+                raise ValueError("annotation seed does not match the simulated scenario")
         elif self.annotation_specification is not None:
             raise ValueError("a specification reference alone is not an annotation decision")
 
