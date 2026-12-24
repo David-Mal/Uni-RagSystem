@@ -7,7 +7,7 @@ citation_keys: ["simonsen2025"]
 
 # Intensity and estimating 1RM
 
-> Draft: human citation verification and non-author review are pending; historical provenance is recorded separately in SOURCES.md.
+> Draft: Filip George Bumbar's author-reported verification (2026-11-30) is recorded in SOURCES.md; independent review and corpus approval remain pending.
 
 ## Intensity, equations and estimation limits
 
@@ -29,15 +29,15 @@ Table 1 uses rounded coefficients, not these exact project forms.
 
 Eligible sets have positive weight and reported repetitions within the analysis
 window. Warmups and failed sets are excluded. Logged repetitions must be at
-most 10. RPE-adjusted Epley substitutes `rtf = r + (10 - RPE)` for `r`, requiring
-recorded RPE and `rtf <= 10` as well. Missing RPE does not exclude a set from the
-unadjusted series. These limits define project eligibility, not universal
-estimation validity.
+most 10. RPE outside `[1, 10]` is missing. RPE-adjusted Epley uses
+`rtf = r + (10 - RPE)`, requiring valid RPE and `rtf <= 10`.
+Missing RPE does not exclude unadjusted estimates. These limits define project
+eligibility, not universal estimation validity.
 
-One exercise on one calendar date constitutes a session. Each series takes its
-own maximum across eligible session sets. Sessions without eligible sets are
-absent, not zero; adjusted estimates may have fewer points. The primary series
-needs at least four sessions before its trend is assessed.
+One exercise on one calendar date is a session. Each series takes its own
+eligible-set maximum; sessions without eligible sets are absent, not zero.
+The adjusted series may have fewer points. Epley trend needs four sessions
+and uses the least-squares slope against time in weeks.
 
 The study's repetitions-to-failure test is a specific research protocol, not
 validation of every logged working set. Its table and references are secondary
