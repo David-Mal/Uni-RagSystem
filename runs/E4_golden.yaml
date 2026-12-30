@@ -1,0 +1,10 @@
+# E4 golden run (plan §7, issue #140). Frozen and committed BEFORE the single run on the golden messages.
+# Fill in the TODO values once the golden messages are frozen (#112) and the classifier is trained (#116 / #137).
+# Model rule (plan §6.4): the classifier is from the other family than the extractor chosen after E3 (#143).
+golden_freeze_tag: TODO            # tag of the golden messages freeze (#112)
+classifier:
+  config: configs/classifier_smoke.yaml   # Llama-3.2-1B (if the extractor is Qwen) or configs/classifier_qwen.yaml
+  adapter_dir: TODO                       # local copy of the adapter; its SHA-256 goes in the launch log
+# extractor:                              # optional until #139 provides a generate function
+#   factory: src.gate.extractor:extractor_signal_from_config
+#   config: configs/extractor_serving.yaml
