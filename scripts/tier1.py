@@ -7,7 +7,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 
-from src.tier1.common import WorkflowError, decode, encode, jsonl, write_new  # noqa: E402
+from src.tier1.common import WorkflowError, decode, encode, jsonl, require_separate_paths, write_new  # noqa: E402
 from src.tier1.opengym import prepare, source_index  # noqa: E402
 from src.tier1.review import accept_review, blind_package, p12_handoff  # noqa: E402
 from src.tier1.schema import EditRecipe, SourceDeclaration, plan_inventory  # noqa: E402
@@ -47,7 +47,8 @@ def main(argv=None) -> int:
     blind.add_argument("--batch", type=Path, required=True)
     blind.add_argument("--reviewer", required=True)
     blind.add_argument("--seed", type=int, required=True)
-    blind.add_argument("--out", type=Path, required=True)
+    blind.add_argument("--out", type=Path, required=True, help="new directory containing only shareable inputs")
+    blind.add_argument("--coordinator-out", type=Path, required=True, help="separate new private directory")
     review = commands.add_parser("review", help="accept all second labels and record unresolved disagreements")
     review.add_argument("--batch", type=Path, required=True)
     review.add_argument("--blind-package", type=Path, required=True)
@@ -60,8 +61,17 @@ def main(argv=None) -> int:
     handoff.add_argument("--adjudications", type=Path)
     handoff.add_argument("--agreement-report", type=Path)
     handoff.add_argument("--out", type=Path, required=True)
+    for command in (review, handoff):
+        command.add_argument("--coordinator", type=Path, required=True, help="private directory from --coordinator-out")
     args = parser.parse_args(argv)
     try:
+        if args.command == "blind":
+            require_separate_paths(args.out, args.coordinator_out, args.batch)
+            require_separate_paths(args.batch, args.coordinator_out)
+            if args.coordinator_out.exists():
+                raise WorkflowError("Coordinator directory already exists")
+        if args.command in ("review", "handoff"):
+            require_separate_paths(args.blind_package, args.out, args.coordinator, args.batch)
         if hasattr(args, "out") and args.out.exists():
             raise WorkflowError("Output exists; preserve the earlier round and use a new directory")
         confirmed = args.confirm_authorized and args.confirm_anonymized and args.confirm_consent
@@ -89,13 +99,15 @@ def main(argv=None) -> int:
             print(encode(report).decode(), end="")
             return 0
         elif args.command == "blind":
-            files = blind_package(args.batch, reviewer=args.reviewer, seed=args.seed, public_fixture=fixture)
+            package = blind_package(args.batch, reviewer=args.reviewer, seed=args.seed, public_fixture=fixture)
+            write_new(args.coordinator_out, {"coordinator.json": package.coordinator}, public_fixture=fixture)
+            files = package.shared
         elif args.command == "review":
             data = args.annotations.read_bytes()
-            files = accept_review(args.batch, args.blind_package, jsonl(data), data, public_fixture=fixture,
+            files = accept_review(args.batch, args.blind_package, args.coordinator, jsonl(data), data, public_fixture=fixture,
                                   descriptive_gate_kappa=args.descriptive_gate_kappa)
         else:
-            files = p12_handoff(args.batch, args.blind_package, args.review_results, rows(args.final_annotations),
+            files = p12_handoff(args.batch, args.blind_package, args.coordinator, args.review_results, rows(args.final_annotations),
                                 rows(args.adjudications, allow_empty=True) if args.adjudications else [], public_fixture=fixture,
                                 agreement_report=args.agreement_report.read_bytes() if args.agreement_report else None)
         write_new(args.out, files, public_fixture=fixture)

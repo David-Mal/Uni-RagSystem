@@ -11,7 +11,7 @@ from tempfile import TemporaryDirectory
 # Reuse the merged public D2 layouts, not the simulator's annotation/generation.
 from src.sim.opengym import COLUMNS_21, COLUMNS_26, TIMESTAMP_FORMAT
 
-from .common import WorkflowError, check_files, decode, digest, encode, inventory
+from .common import WorkflowError, check_files, checkout_commit, decode, digest, encode, inventory
 from .schema import EditRecipe, SourceDeclaration
 
 CASE_FILES = {"source.csv", "source-declaration.json", "recipe.json", "scenario.csv", "input.json", "preparation.json"}
@@ -138,7 +138,7 @@ def ingest(data: bytes, mappings: dict[str, str]) -> dict:
 
 def prepare(
     source: SourceDeclaration, recipe: EditRecipe, *, public_fixture: bool, confirmed: bool,
-    _source_snapshot: bytes | None = None, _ingestion_snapshot: dict | None = None,
+    _source_snapshot: bytes | None = None, _ingestion_snapshot: dict | None = None, _commit: str | None = None,
 ) -> dict[str, bytes]:
     if _source_snapshot is None:
         source_data, columns, original = authorized_source(source, public_fixture=public_fixture, confirmed=confirmed)
@@ -213,6 +213,7 @@ def prepare(
         "scenario.csv": output, "input.json": encode(input_record),
         "preparation.json": encode({"scenario_id": recipe.scenario_id, "source_log_id": source.source_log_id,
             "cluster_id": source.cluster_id, "public_synthetic_fixture_only": public_fixture,
+            "preparation_commit": _commit or checkout_commit(),
             "source_sha256": source.sha256, "csv_sha256": digest(output), "structure_issues": issues, "ingestion": ingestion,
             "window_removed": removed_by_window, "manual_edits": audit,
             "consent_and_anonymization": "operator-reported; software does not establish either",
@@ -222,7 +223,7 @@ def prepare(
     return files
 
 
-def validate_prepared(directory: Path, *, public_fixture: bool, rerun_ingest: bool = True):
+def validate_prepared(directory: Path, *, public_fixture: bool, rerun_ingest: bool = True, _commit: str | None = None):
     manifest = decode((directory / "case-manifest.json").read_bytes())
     if not isinstance(manifest, dict) or set(manifest) != {"format", "artifact_sha256"} or manifest["format"] != "tier1-prepared-v1":
         raise WorkflowError("Invalid prepared-case manifest")
@@ -240,7 +241,7 @@ def validate_prepared(directory: Path, *, public_fixture: bool, rerun_ingest: bo
     if decode(files["input.json"]) != expected_input:
         raise WorkflowError("Scenario input context is not bound to the explicit human recipe")
     rebuilt = prepare(source, recipe, public_fixture=public_fixture, confirmed=True, _source_snapshot=files["source.csv"],
-                      _ingestion_snapshot=None if rerun_ingest else report["ingestion"])
+                      _ingestion_snapshot=None if rerun_ingest else report["ingestion"], _commit=_commit)
     if any(rebuilt[name] != data for name, data in files.items()):
         raise WorkflowError("Prepared artifact differs from explicit edit replay/D5 validation")
     return source, recipe, report, files

@@ -116,6 +116,20 @@ def complete_public_batch(tmp_path_factory):
                          "numeric_traps": [("failed_reps", "unit_mix", "duplicate_set", "outlier_rpe")[index - 23]] if 23 <= index < 27 else [],
                          "rationale": "PUBLIC SYNTHETIC METADATA; NOT SEMANTIC OR HUMAN VERIFICATION"},
             "human_correction_records": []})
+    # Synthetic D12 shape for independent inventory and correction comparisons.
+    sample = labels[31]
+    sample["allowed_exercise_ids"] = [EXERCISE, "Barbell_Full_Squat"]
+    sample["human_correction_records"] = [{
+        "kind": "unit_contradiction", "input_ref": "fixture-row-1", "reviewer": sample["annotator"],
+        "at": "2031-02-12", "rationale": "PUBLIC CORRECTION FIXTURE",
+    }]
+    sample["evidence_origin_ref"] = "PUBLIC-A"
+    sample["values"] = [{"name": "weekly_sets_mean_chest", "value_id": "v_weekly_sets_mean_chest_0001",
+                         "value": 2.1, "exercise_id": None, "muscle": "chest", "unit": None}]
+    sample["analysis"]["hypotheses"] = [{
+        "hypothesis_label": "insufficient_weekly_volume", "evidence_level": "supported", "exercise_id": None,
+        "muscle": "chest", "value_ids": [sample["values"][0]["value_id"]],
+    }]
     submitted = jsonl_bytes(labels)
     files = seal_batch(plans, sources, labels, submitted, author="PUBLIC_FIXTURE_AUTHOR", public_fixture=True)
     batch = directory / "SEALED-PUBLIC-FIXTURE-ONLY"

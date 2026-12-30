@@ -24,22 +24,11 @@ consent, authoring, expected labels and adjudication remain human responsibiliti
 | Independent review | Patrick independently labels **every** Tier 1 scenario | Detectability check of every item; blind audit of at least 20% by both |
 | Statistical unit | Anonymized source **lifter**, shared by all edits/exports from that lifter | Separate simulator cluster contract |
 
-The initial implementation baseline is main
-`0648c492d8a12c388397297832fd56ac47959680`. D3 v1.1 (#101), the earlier simulator
-integration (#102), D12 (#131) and the public D13 dependency (#133) are merged.
-Fi2/Fi9 [PR #158](https://github.com/David-Mal/Uni-RagSystem/pull/158), head
-`db83c901d2c51b90410e28983ea1efc325d0a01e`, was open and unmerged when checked
-on 2026-12-08. Its reported test results are not Fi8 validation results.
-
-Main's old simulator annotation dataclasses are not D12-compatible. Fi8 does not
-depend on those dataclasses, the unmerged annotation engine, controller output
-or the reference implementation. `src/annotations/d12.py` validates the existing
-public D12 JSON payload, without introducing a second competing analysis model.
-Its fields match the public schema in PR #158. When integrating that PR, its
-`AnalysisResult.to_dict()` and supplied evidence-value dictionaries can delegate
-their shared structural checks here; retain the producer's own complete-run ID
-counter checks. Fi8 consumes actual IDs, including referenced subsets, and does
-not allocate or reconstruct them. No merge or cherry-pick is required to use Fi8.
+Fi8 validates public D12 payloads with `src/annotations/d12.py` independently
+of [PR #158](https://github.com/David-Mal/Uni-RagSystem/pull/158). After both
+PRs merge, consolidate structural reference checks for scoped values, names
+and ordering. Retain the producer's complete-run ID counters. Fi8 accepts
+referenced subsets and must preserve the supplied IDs.
 
 ## Private execution and consent
 
@@ -68,12 +57,15 @@ terminal and keep its output private. It does not prove anonymization or consent
 Any deliberate preprocessing must occur before pinning the selected source hash;
 Fi8 then preserves the notes supplied in that authorized anonymized revision.
 
-Use the checked-out Fi8 implementation with the project's core/dev dependencies
-and Python 3.11. Pin the reviewed commit and dependency versions for the round.
-Each sealed batch stores SHA-256 hashes of the public specification, configuration,
-F2 schema, D7 vocabulary, D2 headers, workflow code and dependency lock, plus runtime
-versions. Restore those pins before validating an old round; do not silently
-rewrite its manifests after code or contract changes.
+Use a dedicated clean checkout of the reviewed commit with Python 3.11 and
+locked dependencies. Keep the same HEAD and contract files from preparation
+through handoff. Restore that checkout for replay. Public text inputs including
+the specification, configuration, schemas, vocabulary, headers, workflow and
+lockfile use SHA-256 after CRLF to LF normalization. Runtime versions record
+the preparation environment for diagnosis. Local patch differences alone do
+not invalidate a round. Generated files including the saved version record
+must match their sealed bytes exactly. Archive the originals and start a new
+round after any substantive change.
 
 ```powershell
 # HUMAN TERMINAL ONLY. Supply a separate private checkout that AI cannot access.
@@ -116,11 +108,18 @@ from an edited scenario. Exports from the same lifter must share `cluster_id`;
 the validator rejects assigning different clusters to identical source hashes.
 Only humans can confirm that different exports really came from the same lifter.
 
-Plan at least 60, including enough genuine abstentions and the relevant confounder
-and trap categories. The plan mentions sleep loss, illness and travel, and failed
-reps, unit mix, duplicates and outlier RPE. Category presence and counts are
-reported from annotations; there are no invented mandatory per-category or
-per-hypothesis Tier 1 minima. Red/unreadable gate cases do not count as analysis
+Plan at least 60 with at least 20 genuine abstentions. Plan §3.4 restricts
+both planning and annotation categories to the following vocabulary.
+
+- Confounders include `sleep_loss`, `illness` and `travel`.
+- Numeric traps include `failed_reps` (zero reps or explicit `failed=true`,
+  including positive reps), `unit_mix`, `duplicate_set` and `outlier_rpe`
+  (covers #158's `implausible_rpe` and `out_of_indicator_range_rpe`).
+
+Normal zero-load bodyweight sets, a failure set type alone, missing RPE or
+implausible weight alone do not count as numeric traps. Humans verify the
+categories. Counts come from annotations without per-category minima.
+Red/unreadable gate cases do not count as analysis
 abstentions. Recheck coverage after adjudication or dropping items.
 
 ```powershell
@@ -246,7 +245,13 @@ Sealing checks exact scenario/label inventories, source-lifter bindings, 60/20
 minima, annotated confounder/trap presence, all artifact hashes and D5 readability.
 Identical CSV/context groups are reported for human review, not silently deleted
 or counted as independent lifters. Source/annotation snapshots are never overwritten.
-Keep a separately recorded manifest hash and a read-only archive of the round.
+For the authorized human round, post only the round identifier and SHA-256
+of `tier1-batch.json` on [#124](https://github.com/David-Mal/Uni-RagSystem/issues/124)
+before distributing the blind package. Verify that digest before review and
+handoff. Keep a read-only private archive. The seal provides no encryption.
+Keep labels private until Patrick locks his independent submission and the
+coordinator records its digest. Only then publish the sealed labels through
+the project's authorized private-data procedure. Never attach them to the issue.
 SHA-256 detects changes against a trusted pinned hash; it is not an immutable
 filesystem, human signature or proof of consent. If anything changes, create a
 new explicit round and repeat the affected blind review.
@@ -257,16 +262,18 @@ Choose a private integer seed and export all scenarios:
 
 ```powershell
 $blindSeed = [int](Read-Host 'Private rerandomization seed; keep it with the coordinator')
-& $py scripts/tier1.py blind --batch "$golden\sealed-round1" --reviewer 'MarchisPatrick04' --seed $blindSeed --out "$work\blind-round1"
+& $py scripts/tier1.py blind --batch "$golden\sealed-round1" --reviewer 'MarchisPatrick04' --seed $blindSeed --out "$work\blind-round1" --coordinator-out "$work\coordinator-round1"
 ```
 
-Use Patrick's actual agreed full name/identity consistently; the command's name
-is an operator input, not evidence that he reviewed anything. Send **only** the
-`blind-round1\review\` subdirectory. Retain `coordinator.json` privately: it maps
+Use Patrick's agreed identity. The operator-supplied name cannot establish
+independent review. Send **only** `blind-round1`. Keep the batch, share,
+coordinator and result directories disjoint with no nesting. Never share
+their parent or the private P12 handoff. Keep `coordinator-round1\coordinator.json`
+private because it maps
 randomized aliases back to original scenario/source/lifter IDs and includes the
 seed and trusted parent-manifest hash. All derivatives of one lifter keep one
 blind lifter alias. No original labels, planning intentions, edit reasons,
-consent/source paths or outcome reports enter `review/`. Scenario CSV bytes and
+consent/source paths or outcome reports enter `blind-round1`. Scenario CSV bytes and
 necessary message/date/bodyweight/D7 mappings remain intact for independent
 annotation. No evidence-value inventory is supplied as an expected answer.
 
@@ -283,22 +290,24 @@ Patrick's private annotation input. Exactly every scenario must have one second
 annotation. The 20% Tier 2 audit rule does not apply here.
 
 ```powershell
-& $py scripts/tier1.py review --batch "$golden\sealed-round1" --blind-package "$work\blind-round1" --annotations "$work\patrick-independent.jsonl" --out "$work\comparison-round1"
+& $py scripts/tier1.py review --batch "$golden\sealed-round1" --blind-package "$work\blind-round1" --coordinator "$work\coordinator-round1" --annotations "$work\patrick-independent.jsonl" --out "$work\comparison-round1"
 ```
 
-The result retains the raw independent submission, comparable records, paired
-coverage, both label sets and unresolved differences. Identity aliases are mapped;
-evidence IDs are not guessed or replaced. Changes to reference inventories are
-separately visible. Free-text coverage rationale alone is not a label disagreement.
-No annotation is automatically adjudicated.
+Keep the raw submission and both annotations. Pending adjudication and
+consensus changes use semantic labels. Compare corrections by `(kind, input_ref)`
+and allowed exercises as an unordered collection. Retain reviewer, time and
+rationale as provenance. Review and handoff include `evidence-inventories.jsonl`
+with both inventories and scoped references for each pair. Inspect those
+separately. Different IDs, numbering or value formatting alone cannot trigger
+label adjudication. Each submission must pass D12 reference validation.
 
 Review intake rejects any extra file in the share folder as well as altered or
 missing expected artifacts. Do not copy coordinator or author metadata into it.
 
 P12 requests kappa, but no public approved convention specifies the observational
 unit/absence encoding for scoped multi-label hypotheses and evidence, weighting,
-unreadable handling or acceptance threshold. David and Patrick must settle it
-before official measurements. `review --descriptive-gate-kappa` can optionally
+unreadable handling or acceptance threshold. Patrick owns the agreement proposal in #126.
+Wait for the approved convention before official measurements. `review --descriptive-gate-kappa` can optionally
 call the existing `scripts.kappa.cohens_kappa` arithmetic on paired green/yellow/red
 gates, reporting excluded unreadable pairs and no threshold. That diagnostic is
 not complete Tier 1 agreement. Do not apply Fi1's message headline threshold or
@@ -314,9 +323,9 @@ require a documented decision. Unresolved records remain explicit in the handoff
 ## P12 handoff and issue closure
 
 ```powershell
-& $py scripts/tier1.py handoff --batch "$golden\sealed-round1" --blind-package "$work\blind-round1" --review-results "$work\comparison-round1" --final-annotations "$work\human-final.jsonl" --adjudications "$work\human-adjudications.jsonl" --out "$work\p12-round1"
+& $py scripts/tier1.py handoff --batch "$golden\sealed-round1" --blind-package "$work\blind-round1" --coordinator "$work\coordinator-round1" --review-results "$work\comparison-round1" --final-annotations "$work\human-final.jsonl" --adjudications "$work\human-adjudications.jsonl" --out "$work\p12-round1"
 # Once an actual approved agreement report exists, repeat into a NEW output folder:
-& $py scripts/tier1.py handoff --batch "$golden\sealed-round1" --blind-package "$work\blind-round1" --review-results "$work\comparison-round1" --final-annotations "$work\human-final.jsonl" --adjudications "$work\human-adjudications.jsonl" --agreement-report "$work\actual-agreement.json" --out "$work\p12-round2"
+& $py scripts/tier1.py handoff --batch "$golden\sealed-round1" --blind-package "$work\blind-round1" --coordinator "$work\coordinator-round1" --review-results "$work\comparison-round1" --final-annotations "$work\human-final.jsonl" --adjudications "$work\human-adjudications.jsonl" --agreement-report "$work\actual-agreement.json" --out "$work\p12-round2"
 ```
 
 An external agreement report records nonempty `metric_definition`, actual

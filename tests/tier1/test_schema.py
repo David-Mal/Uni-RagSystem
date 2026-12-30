@@ -112,12 +112,25 @@ def test_source_lifter_registry_and_inventory_validation(source_factory):
             "documented_edits": [], "author": "PUBLIC_FIXTURE_AUTHOR", "preparation_status": "planned",
             "annotation_status": "pending", "review_status": "pending", "prepared_directory": None}
     assert len(plan_inventory([plan], [source], complete=False)) == 1
+    for field in ("confounders", "numeric_traps"):
+        with pytest.raises(ValueError):
+            plan_inventory([{**plan, field: ["other"]}], [source], complete=False)
     for bad_rows in ([plan, plan], [{**plan, "cluster_id": "artificial-case-cluster"}], [plan]):
         with pytest.raises(ValueError):
             plan_inventory(bad_rows, [source], complete=bad_rows == [plan])
     second = SourceDeclaration.model_validate({**source.to_dict(), "source_log_id": "other-export-name", "cluster_id": "fake-independent-lifter"})
     with pytest.raises(ValueError):
         plan_inventory([plan], [source, second], complete=False)
+
+
+@pytest.mark.parametrize("field,category", [
+    ("confounders", "stress"), ("confounders", "sleep loss"), ("numeric_traps", "bodyweight_zero_load"),
+    ("numeric_traps", "implausible_weight"), ("numeric_traps", "missing_rpe"), ("numeric_traps", "travel"),
+])
+def test_unsupported_coverage_categories_rejected(field, category):
+    from src.tier1.schema import Coverage
+    with pytest.raises(ValueError):
+        Coverage.model_validate({"confounders": [], "numeric_traps": [], "rationale": "PUBLIC", field: [category]})
 
 
 def test_no_mandatory_per_hypothesis_or_category_quotas_invented():

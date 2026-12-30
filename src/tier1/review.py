@@ -1,13 +1,13 @@
 """Full Tier 1 blind review and human adjudication; no official metric invented."""
 
 from collections import Counter
-from dataclasses import asdict
+from dataclasses import asdict, dataclass
 from pathlib import Path
 import random
 
 from scripts.kappa import cohens_kappa  # Existing approved scalar nominal arithmetic only.
 
-from .common import WorkflowError, check_files, decode, digest, encode, inventory, jsonl_bytes
+from .common import WorkflowError, check_files, decode, digest, encode, inventory, jsonl_bytes, require_separate_paths
 from .schema import Adjudication, HumanAnnotation
 from .workflow import annotations, case_name, counts, load_batch, validate_inventory
 
@@ -16,7 +16,16 @@ def _alias(seed: int, kind: str, original: str) -> str:
     return kind + "-" + digest(f"{seed}\0{kind}\0{original}".encode("utf-8"))[:24]
 
 
-def blind_package(batch: Path, *, reviewer: str, seed: int, public_fixture: bool) -> dict[str, bytes]:
+REVIEW_FILES = {"reviewer-submission.jsonl", "second-annotations.jsonl", "disagreements.jsonl", "evidence-inventories.jsonl"}
+
+
+@dataclass(frozen=True)
+class BlindPackage:
+    shared: dict[str, bytes]
+    coordinator: bytes
+
+
+def blind_package(batch: Path, *, reviewer: str, seed: int, public_fixture: bool) -> BlindPackage:
     manifest, plans, _, _, sealed, _ = load_batch(batch, public_fixture=public_fixture)
     if type(seed) is not int or not reviewer.strip() or reviewer == manifest["author"]:
         raise WorkflowError("Distinct reviewer and private integer re-randomization seed required")
@@ -35,36 +44,36 @@ def blind_package(batch: Path, *, reviewer: str, seed: int, public_fixture: bool
             raise WorkflowError("Blind scenario context contains unapproved fields")
         context = {"scenario_id": alias, "source_log_id": source_alias, "cluster_id": cluster_alias,
                    "csv_sha256": digest(csv_data), "input": raw_input}
-        files[f"review/{alias}.csv"] = csv_data
-        files[f"review/{alias}.input.json"] = encode(context)
+        files[f"{alias}.csv"] = csv_data
+        files[f"{alias}.input.json"] = encode(context)
         mapping[alias] = {"scenario_id": plan.scenario_id, "source_log_id": plan.source_log_id, "cluster_id": plan.cluster_id,
                           "blind_source_log_id": source_alias, "blind_cluster_id": cluster_alias}
         review_index.append({"scenario_id": alias, "csv": alias + ".csv", "context": alias + ".input.json"})
-    files["review/pins.json"] = sealed["pins.json"]
-    files["review/review-index.json"] = encode({"tier": 1, "format": "tier1-blind-v1", "cases": review_index,
+    files["pins.json"] = sealed["pins.json"]
+    files["review-index.json"] = encode({"tier": 1, "format": "tier1-blind-v1", "cases": review_index,
         "public_synthetic_fixture_only": public_fixture,
         "instructions": "Independently supply a human D12 annotation for EVERY scenario; no intended labels supplied."})
-    files["coordinator.json"] = encode({"format": "tier1-coordinator-v1", "tier": 1, "reviewer": reviewer, "seed": seed,
+    coordinator = encode({"format": "tier1-coordinator-v1", "tier": 1, "reviewer": reviewer, "seed": seed,
         "public_synthetic_fixture_only": public_fixture, "sealed_batch_sha256": digest((batch / "tier1-batch.json").read_bytes()),
-        "maps": mapping, "review_sha256": inventory({name.removeprefix("review/"): data for name, data in files.items()}),
+        "maps": mapping, "review_sha256": inventory(files),
         "blinding_limit": "metadata stripped; software cannot establish human independence or erase author memory"})
-    return files
+    return BlindPackage(files, coordinator)
 
 
-def _blind_checked(batch: Path, blind: Path, *, public_fixture: bool):
-    coordinator = decode((blind / "coordinator.json").read_bytes())
+def _blind_checked(batch: Path, blind: Path, private: Path, *, public_fixture: bool):
+    require_separate_paths(blind, private, batch)
+    coordinator = decode((private / "coordinator.json").read_bytes())
     if not isinstance(coordinator, dict) or coordinator.get("format") != "tier1-coordinator-v1" or coordinator.get("tier") != 1 or coordinator.get("public_synthetic_fixture_only") is not public_fixture:
         raise WorkflowError("Not a matching Tier 1 coordinator package")
     if digest((batch / "tier1-batch.json").read_bytes()) != coordinator["sealed_batch_sha256"]:
         raise WorkflowError("Sealed batch changed after blind export")
     rebuilt = blind_package(batch, reviewer=coordinator["reviewer"], seed=coordinator["seed"], public_fixture=public_fixture)
-    if (blind / "coordinator.json").read_bytes() != rebuilt["coordinator.json"]:
+    if (private / "coordinator.json").read_bytes() != rebuilt.coordinator:
         raise WorkflowError("Blind coordinator metadata was altered")
-    expected = {name.removeprefix("review/") for name in rebuilt if name.startswith("review/")}
-    if {path.name for path in (blind / "review").iterdir()} != expected:
+    expected = set(rebuilt.shared)
+    if {path.name for path in blind.iterdir()} != expected:
         raise WorkflowError("Blind review folder has missing or unapproved files; share only the exact stripped package")
-    review_files = check_files(blind / "review", coordinator["review_sha256"], expected)
-    if any(review_files[name] != rebuilt["review/" + name] for name in expected):
+    if check_files(blind, coordinator["review_sha256"], expected) != rebuilt.shared:
         raise WorkflowError("Blind case/context differs from the exact sealed inputs")
     return coordinator
 
@@ -73,19 +82,28 @@ def _content(label: HumanAnnotation) -> dict:
     analysis = label.analysis
     return {
         "gate_outcome": label.gate_outcome,
-        "abstention": None if analysis is None else analysis["abstention"],
+        "abstention": None if analysis is None else analysis["abstention"]["abstain"],
         "hypotheses": None if analysis is None else [{key: value for key, value in h.items() if key != "value_ids"} for h in analysis["hypotheses"]],
-        "reason_checks": list(label.reason_checks), "allowed_exercise_ids": label.allowed_exercise_ids,
+        "reason_checks": list(label.reason_checks),
+        "allowed_exercise_ids": None if label.allowed_exercise_ids is None else sorted(label.allowed_exercise_ids),
         "coverage": {"confounders": sorted(label.coverage.confounders), "numeric_traps": sorted(label.coverage.numeric_traps)},
-        "human_correction_records": label.human_correction_records,
+        "human_correction_records": sorted({(r["kind"], r["input_ref"]) for r in label.human_correction_records}),
+    }
+
+
+def _evidence(label: HumanAnnotation) -> dict:
+    return {
+        "evidence_origin_ref": label.evidence_origin_ref,
+        "values": label.values,
+        "hypotheses": None if label.analysis is None else label.analysis["hypotheses"],
     }
 
 
 def accept_review(
-    batch: Path, blind: Path, submission_rows: list[dict], raw_submission: bytes, *, public_fixture: bool,
+    batch: Path, blind: Path, private: Path, submission_rows: list[dict], raw_submission: bytes, *, public_fixture: bool,
     descriptive_gate_kappa: bool = False,
 ) -> dict[str, bytes]:
-    coordinator = _blind_checked(batch, blind, public_fixture=public_fixture)
+    coordinator = _blind_checked(batch, blind, private, public_fixture=public_fixture)
     _, plans, _, original, _, _ = load_batch(batch, public_fixture=public_fixture)
     received = annotations(submission_rows, public_fixture=public_fixture)
     from .common import jsonl
@@ -96,6 +114,7 @@ def accept_review(
         raise WorkflowError("Tier 1 requires independent second labels for every scenario, not a 20 percent audit")
     mapped = {}
     disagreements = []
+    evidence = []
     for alias, second in received.items():
         identity = coordinator["maps"][alias]
         first = original[identity["scenario_id"]]
@@ -109,17 +128,13 @@ def accept_review(
         mapped[first.scenario_id] = second
         a, b = _content(first), _content(second)
         different = [name for name in a if a[name] != b[name]]
-        refs_differ = first.values != second.values or (
-            first.analysis is not None and second.analysis is not None and
-            [h["value_ids"] for h in first.analysis["hypotheses"]] != [h["value_ids"] for h in second.analysis["hypotheses"]]
-        )
-        if different or refs_differ:
+        evidence.append({"scenario_id": first.scenario_id, "author": _evidence(first), "reviewer": _evidence(second)})
+        if different:
             disagreements.append({"scenario_id": first.scenario_id, "fields": different,
-                "reference_inventory_difference": refs_differ,
-                "reference_mapping": "not inferred; actual inventories retained for human audit",
                 "author_annotation": first.to_dict(), "reviewer_annotation": second.to_dict(), "adjudication": "pending"})
     files = {"reviewer-submission.jsonl": raw_submission,
              "second-annotations.jsonl": jsonl_bytes([mapped[key].to_dict() for key in sorted(mapped)]),
+             "evidence-inventories.jsonl": jsonl_bytes(evidence),
              "disagreements.jsonl": jsonl_bytes(disagreements)}
     report = {"tier": 1, "format": "tier1-review-result-v1", "public_synthetic_fixture_only": public_fixture,
         "paired_scenarios": len(mapped), "missing_second_labels": 0, "required_coverage": "100 percent",
@@ -128,7 +143,7 @@ def accept_review(
         "agreement_convention": "pending owner decision for scoped multilabel hypotheses/evidence; no official score or threshold invented",
         "human_independence_verified": False, "final_dataset_certified": False,
         "sealed_batch_sha256": digest((batch / "tier1-batch.json").read_bytes()),
-        "blind_coordinator_sha256": digest((blind / "coordinator.json").read_bytes())}
+        "blind_coordinator_sha256": digest((private / "coordinator.json").read_bytes())}
     if descriptive_gate_kappa:
         pairs = [(original[key].gate_outcome, mapped[key].gate_outcome) for key in sorted(mapped)
                  if original[key].gate_outcome != "unreadable" and mapped[key].gate_outcome != "unreadable"]
@@ -142,13 +157,13 @@ def accept_review(
     return files
 
 
-def _checked_results(batch: Path, blind: Path, results: Path, *, public_fixture: bool):
+def _checked_results(batch: Path, blind: Path, private: Path, results: Path, *, public_fixture: bool):
     report = decode((results / "review-result.json").read_bytes())
     if report.get("format") != "tier1-review-result-v1" or report.get("tier") != 1:
         raise WorkflowError("Not Tier 1 review results")
-    files = check_files(results, report["artifact_sha256"], {"reviewer-submission.jsonl", "second-annotations.jsonl", "disagreements.jsonl"})
+    files = check_files(results, report["artifact_sha256"], REVIEW_FILES)
     from .common import jsonl
-    rebuilt = accept_review(batch, blind, jsonl(files["reviewer-submission.jsonl"]), files["reviewer-submission.jsonl"],
+    rebuilt = accept_review(batch, blind, private, jsonl(files["reviewer-submission.jsonl"]), files["reviewer-submission.jsonl"],
                             public_fixture=public_fixture, descriptive_gate_kappa="optional_descriptive_gate_kappa" in report)
     if any((results / name).read_bytes() != data for name, data in rebuilt.items()):
         raise WorkflowError("Review results changed or do not reproduce the supplied independent labels")
@@ -156,12 +171,12 @@ def _checked_results(batch: Path, blind: Path, results: Path, *, public_fixture:
 
 
 def p12_handoff(
-    batch: Path, blind: Path, results: Path, final_rows: list[dict], adjudication_rows: list[dict], *,
+    batch: Path, blind: Path, private: Path, results: Path, final_rows: list[dict], adjudication_rows: list[dict], *,
     public_fixture: bool, agreement_report: bytes | None = None,
 ) -> dict[str, bytes]:
-    report = _checked_results(batch, blind, results, public_fixture=public_fixture)
+    report = _checked_results(batch, blind, private, results, public_fixture=public_fixture)
     manifest, plans, sources, original, sealed, _ = load_batch(batch, public_fixture=public_fixture, rerun_ingest=True)
-    coordinator = _blind_checked(batch, blind, public_fixture=public_fixture)
+    coordinator = _blind_checked(batch, blind, private, public_fixture=public_fixture)
     final = annotations(final_rows, public_fixture=public_fixture)
     if set(final) != set(original):
         raise WorkflowError("P12 requires a complete human-supplied final annotation inventory; none are chosen automatically")
@@ -169,8 +184,7 @@ def p12_handoff(
         first = original[identifier]
         if (label.source_log_id, label.cluster_id, label.csv_sha256) != (first.source_log_id, first.cluster_id, first.csv_sha256):
             raise WorkflowError("Final human label lost its source-lifter/CSV binding")
-    changed_after_review = {key for key in final if _content(final[key]) != _content(original[key]) or
-                            final[key].values != original[key].values or final[key].analysis != original[key].analysis}
+    changed_after_review = {key for key in final if _content(final[key]) != _content(original[key])}
     adjudications = {}
     for raw in adjudication_rows:
         adjudication = Adjudication.model_validate(raw)
@@ -190,13 +204,13 @@ def p12_handoff(
     files["tier1/final-human-annotations.jsonl"] = jsonl_bytes([final[key].to_dict() for key in sorted(final)])
     files["tier1/human-adjudications.jsonl"] = jsonl_bytes([value.to_dict() for _, value in sorted(adjudications.items())])
     files["tier1/review-result.json"] = (results / "review-result.json").read_bytes()
-    for name in ("second-annotations.jsonl", "reviewer-submission.jsonl", "disagreements.jsonl"):
+    for name in sorted(REVIEW_FILES):
         files["tier1/" + name] = (results / name).read_bytes()
     # Keep the alias binding and exact blind input inventory for a reproducible
-    # private audit. Only review/ was shared during the independent labeling.
-    files["tier1/blind-package/coordinator.json"] = (blind / "coordinator.json").read_bytes()
+    # private audit. The complete handoff must never be shared with a blind reviewer.
+    files["tier1/private/coordinator.json"] = (private / "coordinator.json").read_bytes()
     for name in coordinator["review_sha256"]:
-        files["tier1/blind-package/review/" + name] = (blind / "review" / name).read_bytes()
+        files["tier1/blind-package/review/" + name] = (blind / name).read_bytes()
     if agreement_report is not None:
         supplied = decode(agreement_report)
         if not isinstance(supplied, dict) or not {"metric_definition", "approval_ref", "reported_by", "input_hashes", "results"} <= supplied.keys():
@@ -212,7 +226,7 @@ def p12_handoff(
         "final_artifact_validation": final_report,
         "source_lifter_clusters": dict(Counter(plan.cluster_id for plan in plans)),
         "unresolved_disagreements": unresolved, "human_adjudication_records": len(adjudications),
-        "agreement_contract": "external report supplied; approval and semantics require human verification" if agreement_report else "pending David/Patrick metric convention and actual measurements",
+        "agreement_contract": "external report supplied; approval and semantics require human verification" if agreement_report else "pending Patrick/P12 agreement convention (#126) and actual measurements",
         "eligibility_decision_pending_for": final_counts["eligibility_decision_pending_for"],
         "human_consent_anonymization_and_semantics_verified": False,
         "tier2_included": False, "final_dataset_certified": False, "freeze_performed": False,

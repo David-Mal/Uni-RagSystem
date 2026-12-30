@@ -12,6 +12,8 @@ from src.schemas.enums import HypothesisLabel
 Text = Annotated[StrictStr, StringConstraints(min_length=1, pattern=r"\S")]
 Hash = Annotated[StrictStr, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 Origin = Literal["human-manual", "public-synthetic-fixture"]
+Confounder = Literal["sleep_loss", "illness", "travel"]
+NumericTrap = Literal["failed_reps", "unit_mix", "duplicate_set", "outlier_rpe"]
 
 
 class Record(BaseModel):
@@ -65,8 +67,8 @@ class PlanItem(Record):
     cluster_id: Text
     intended_hypotheses: tuple[HypothesisLabel, ...]
     intended_abstention: StrictBool
-    confounders: tuple[Text, ...]
-    numeric_traps: tuple[Text, ...]
+    confounders: tuple[Confounder, ...]
+    numeric_traps: tuple[NumericTrap, ...]
     documented_edits: tuple[Text, ...]
     author: Text
     preparation_status: Literal["planned", "prepared", "validated"]
@@ -126,8 +128,8 @@ class Eligibility(Record):
 
 
 class Coverage(Record):
-    confounders: tuple[Text, ...]
-    numeric_traps: tuple[Text, ...]
+    confounders: tuple[Confounder, ...]
+    numeric_traps: tuple[NumericTrap, ...]
     rationale: Text
 
 

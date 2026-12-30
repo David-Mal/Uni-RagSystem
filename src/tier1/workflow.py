@@ -6,7 +6,7 @@ from importlib.metadata import version
 from pathlib import Path
 import platform
 
-from .common import WorkflowError, check_files, decode, digest, encode, inventory, jsonl, jsonl_bytes
+from .common import WorkflowError, check_files, checkout_commit, decode, digest, encode, inventory, jsonl, jsonl_bytes
 from .opengym import CASE_FILES, validate_prepared
 from .schema import HumanAnnotation, PlanItem, SourceDeclaration, plan_inventory
 
@@ -24,7 +24,9 @@ def public_pins() -> dict:
     files.extend(sorted((ROOT / "src/annotations").glob("*.py")))
     files.extend(sorted((ROOT / "src/tier1").glob("*.py")))
     return {"contract": "D12/indicator-spec-v1.2", "f2_schema": "v0",
-            "public_files_sha256": {path.relative_to(ROOT).as_posix(): digest(path.read_bytes()) for path in files},
+            "preparation_commit": checkout_commit(),
+            "public_files_sha256": {path.relative_to(ROOT).as_posix(): digest(path.read_bytes().replace(b"\r\n", b"\n"))
+                                    for path in files},
             "runtime": {"python": platform.python_version(), **{name: version(name) for name in ("duckdb", "pydantic", "PyYAML")}}}
 
 
@@ -89,6 +91,7 @@ def validate_inventory(
         raise WorkflowError("Sealed annotation coverage must exactly match all scenario IDs")
     source_registry = {source.source_log_id: source for source in sources}
     prepared = {}
+    commit = checkout_commit()
     duplicate_inputs = defaultdict(list)
     for plan in plans:
         label = labels[plan.scenario_id]
@@ -98,7 +101,8 @@ def validate_inventory(
         if case_paths is None and not plan.prepared_directory:
             raise WorkflowError("Missing prepared scenario artifact")
         path = case_paths[plan.scenario_id] if case_paths is not None else Path(plan.prepared_directory)
-        source, recipe, report, files = validate_prepared(path, public_fixture=public_fixture, rerun_ingest=rerun_ingest)
+        source, recipe, report, files = validate_prepared(path, public_fixture=public_fixture, rerun_ingest=rerun_ingest,
+                                                         _commit=commit)
         declared = source_registry[plan.source_log_id]
         if (source.source_log_id, source.cluster_id, source.sha256, recipe.scenario_id) != (
             plan.source_log_id, plan.cluster_id, declared.sha256, plan.scenario_id
@@ -174,8 +178,17 @@ def load_batch(directory: Path, *, public_fixture: bool, rerun_ingest: bool = Fa
     if {key: value.to_dict() for key, value in labels.items()} != {key: value.to_dict() for key, value in submitted.items()}:
         raise WorkflowError("Sealed labels differ from the actual author submission")
     index = {plan.scenario_id: case_name(plan.scenario_id) for plan in plans}
-    if decode(initial["case-index.json"]) != index or decode(initial["pins.json"]) != public_pins():
-        raise WorkflowError("Scenario index or public contract/runtime pins changed")
+    # check_files already checked the complete sealed pins, including runtime bytes.
+    # Compare current contract content and commit, never the local runtime versions.
+    pinned = decode(initial["pins.json"])
+    current = public_pins()
+    if not isinstance(pinned, dict) or not isinstance(pinned.get("runtime"), dict) or (
+        pinned["runtime"].keys() != current["runtime"].keys()
+        or not all(isinstance(v, str) and v.strip() for v in pinned["runtime"].values())
+        or pinned != {**current, "runtime": pinned["runtime"]}
+        or decode(initial["case-index.json"]) != index
+    ):
+        raise WorkflowError("Scenario index or public contract pins changed")
     expected = BATCH_FILES | {f"cases/{case}/{name}" for case in index.values() for name in CASE_FILES | {"case-manifest.json"}}
     files = check_files(directory, hashes, expected)
     report, _ = validate_inventory(plans, sources, labels, public_fixture=public_fixture,

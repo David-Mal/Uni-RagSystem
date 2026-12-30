@@ -5,10 +5,29 @@ import hashlib
 import json
 import math
 from pathlib import Path, PurePosixPath
+import subprocess
 
 
 class WorkflowError(ValueError):
     """Static diagnostics must not echo private log text, notes or labels."""
+
+
+def checkout_commit() -> str:
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "--verify", "HEAD"], cwd=Path(__file__).resolve().parents[2],
+            stderr=subprocess.DEVNULL, text=True,
+        ).strip()
+    except (OSError, subprocess.CalledProcessError) as exc:
+        raise WorkflowError("Tier 1 preparation requires a Git checkout with a known commit") from exc
+
+
+def require_separate_paths(shared: Path, *private: Path) -> None:
+    shared = shared.resolve()
+    for path in private:
+        resolved = path.resolve()
+        if shared.is_relative_to(resolved) or resolved.is_relative_to(shared):
+            raise WorkflowError("Shared review and private paths must not overlap")
 
 
 def digest(data: bytes) -> str:
