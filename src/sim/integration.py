@@ -18,7 +18,7 @@ from .schema import freeze_json, json_bytes
 # Readiness facts, not new indicator rules or alternative annotation algorithms.
 PENDING_EVALUATION_DECISIONS = (
     "human-authored held-out note templates and bindings",
-    "approved hypothesis/evidence and full-versus-partial abstention rubric",
+    "David's confirmation of eligible_exercise_ids (provisional development policy isolated)",
     "explicit gate annotations and human review",
 )
 POST_GENERATION_CHECKS = ("independent detectability checks", "blind audit and adjudication", "freeze")
@@ -115,8 +115,8 @@ def prepare_development_export(
         "issue_injected_pattern_shortfalls": quota_shortfalls(observed, QuotaRequirements()),
         "validated_evaluation_ground_truth_records": 0, "partition_validation": "passed/dev",
         "manifest_version": partition.manifest_version, "master_seed": seed,
-        "notes_mode": "omitted/no-authorized-dev-tier2-notes", "indicator_contract": "D3 v1.1 (merged)",
-        "annotation_decisions": "pending; no production tools or reference implementation consulted",
+        "notes_mode": "omitted/no-authorized-dev-tier2-notes", "indicator_contract": "D3 v1.2/D12 (merged)",
+        "annotation_decisions": "unannotated mode; use --annotations for independent D12 development candidates",
         "evaluation_blockers": PENDING_EVALUATION_DECISIONS,
         "post_generation_requirements": POST_GENERATION_CHECKS,
         "ingestion_validation": "not_run_by_exporter",

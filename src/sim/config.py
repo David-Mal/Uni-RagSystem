@@ -86,9 +86,11 @@ class DevelopmentConfig:
         object.__setattr__(self, "template_bindings", MappingProxyType(dict(self.template_bindings)))
 
 
-def load_development_config(path: Path) -> DevelopmentConfig:
-    """Read only caller-supplied development JSON, never a golden catalog."""
-    if any(part.lower() in ("golden", "pilot") for part in path.resolve().parts):
+def load_simulation_config(path: Path, *, pool: str = "dev") -> DevelopmentConfig:
+    """Explicit designs; golden input is read only by a human-operated caller."""
+    if pool not in ("dev", "golden"):
+        raise ValueError("unsupported simulator pool")
+    if pool == "dev" and any(part.lower() in ("golden", "pilot") for part in path.resolve().parts):
         raise ValueError("development configuration cannot be read from a golden or pilot path")
     def invalid_constant(value: str) -> None:
         raise ValueError(f"non-finite JSON number: {value}")
@@ -144,3 +146,7 @@ def load_development_config(path: Path) -> DevelopmentConfig:
         if len(set(personas)) != len(personas):
             raise ValueError("duplicate persona ID")
     return DevelopmentConfig(tuple(families), metadata, bindings, None if personas is None else tuple(personas))
+
+
+def load_development_config(path: Path) -> DevelopmentConfig:
+    return load_simulation_config(path, pool="dev")
