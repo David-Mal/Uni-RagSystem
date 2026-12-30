@@ -7,7 +7,7 @@ citation_keys: ["greig2020"]
 
 # RPE and RIR
 
-> Draft: Filip George Bumbar's author-reported verification (2026-11-30) is recorded in SOURCES.md; independent review and corpus approval remain pending.
+> Draft: See [source checks](SOURCES.md#fi3-source-checks). Final document review and corpus approval are pending.
 
 ## Effort, reserve and comparable-load drift
 
@@ -22,28 +22,28 @@ without an explicit mapping.
 For the adjusted estimate, [section 2](../indicator-spec.md) treats `10 - RPE`
 as reserve. This cannot recover an unreported rating.
 
-Under [indicator specification, section 3](../indicator-spec.md), use working
-sets of one exercise in the window, with positive weight and RPE in `[1, 10]`;
-there is no repetition limit.
-Group weights rounded to two decimals; the most frequent group wins, ties
-favoring the heavier group. Its heaviest raw weight is the reference.
-Compare raw weights with inclusive `abs(w - ref) <= 0.05 * ref`.
-Session points are mean comparable-set RPE per exercise/date, with at least four
-sessions. Least-squares slope in RPE/week: above 0.1 is up, below -0.1 down,
-otherwise flat. Drift is assessed independently when e1RM has insufficient sessions.
+For [comparable-load drift, section 3](../indicator-spec.md), use working
+sets of one exercise with positive weight and RPE in `[1, 10]`. There is no
+repetition limit. Group weights rounded to two decimals. The most frequent
+group wins, with ties going to the heavier group. Its heaviest raw weight
+is the reference. Compare raw weights using `abs(w - ref) <= 0.05 * ref`.
+Average comparable-set RPE per exercise and date. Drift is the least-squares
+slope of those means in RPE per week across at least four comparable sessions.
+Too few valid e1RM sessions do not prevent drift calculation.
 
-Greig's framework distinguishes fatigue from other performance variation.
-A changed rating does not identify one hidden mechanism. Keep
-exercise identity, repetition counts and rating coverage visible when comparing
-sessions. Missing ratings cannot be replaced by assumed effort, and changing the
-task can weaken comparability even when the external load looks similar.
+Greig distinguishes fatigue from other sources of performance variation.
+Changes in the task or missing ratings can limit comparisons even at similar
+weights. A change in RPE alone cannot identify its cause.
 
-[D12, section 8](../indicator-spec.md) evaluates eligible exercises after
-section 6. With drift up, `fatigue_accumulation` is `supported` when e1RM is
-flat/down and `weak` when it rises or has an error. For the focus exercise only,
-unavailable drift with flat/down e1RM is `insufficient`; flat/down drift asserts
-no fatigue label. These are project evidence rules, not a unique cause.
+[Section 6](../indicator-spec.md) checks matched exercises and gaps first.
+In the window, drift requires four sessions for at least one exercise
+(check 4) and valid RPE on at least 50% of all considered working sets (5a).
+Only if 5a passes does 5b check for at least one exercise with four
+comparable-load sessions with valid RPE. Blocking drift can leave other
+analyses available.
 
-Section 6 requires 50% RPE coverage and four comparable sessions for drift.
-Missing ratings are not invented. For sufficiency, failed checks with other
-analyses allowed give `partial` abstention; none allowed gives `full`.
+Under [section 8](../indicator-spec.md), rising drift supports
+`fatigue_accumulation` when e1RM is flat or falling. With rising drift and
+either rising e1RM or an e1RM error, evidence is weak. Only the focus
+exercise gets `insufficient` for unavailable drift with flat or falling e1RM.
+Flat or falling drift gives no fatigue label.

@@ -7,7 +7,7 @@ citation_keys: ["nobari2022", "zouhal2021"]
 
 # Load monitoring
 
-> Draft: Filip George Bumbar's author-reported verification (2026-11-30) is recorded in SOURCES.md; independent review and corpus approval remain pending.
+> Draft: See [source checks](SOURCES.md#fi3-source-checks). Final document review and corpus approval are pending.
 
 ## Coupled and uncoupled ratios
 
@@ -31,20 +31,21 @@ experiment. Its discussion provides context for limitations rather than original
 experimental estimates. Excluding overlapping observations does not, by itself,
 settle the ratio's interpretation.
 
-The project follows [indicator specification, section 5](../indicator-spec.md):
-acute days 0-6, chronic days 7-34 relative to `as_of`, excluding acute. Chronic
-weekly load is
-total / 4; empty weeks count zero. Default `as_of`: last metric-valid set's
-date, with a first valid set at least 34 days earlier.
+The [project's uncoupled windows, section 5](../indicator-spec.md) use
+`as_of` as day 0. Days 0-6 give acute load and days 7-34 give
+chronic load. Chronic weekly load equals the chronic total divided by four,
+including empty weeks. The acute week contributes nothing to that average.
 
-Tonnage is `w * r`; RPE-weighted tonnage is `w * r * RPE / 10`, using kilograms.
-Exclude warmups/failed sets; require positive weight, reported reps and any
-allowed-exercise filter. RPE outside `[1, 10]` is missing; only weighted
-tonnage needs RPE. Count exclusions on days 0-34. Chronic zero yields no ratio,
-flags `chronic_zero_ratio_undefined`, and preserves both loads.
+By default, `as_of` is the date of the last set valid for the chosen metric.
+If the first valid set is less than 34 days before `as_of`, the result is
+`insufficient_history`. Exactly 34 days is enough. Section 6 checks history
+across all considered working sets, so passing it need not satisfy section 5.
 
-[D12, section 8](../indicator-spec.md) uses tonnage with `load_ratio` allowed:
-`load_spike` is `supported` at ratio >=1.5, `weak` at 1.3 to below 1.5,
-otherwise unasserted, including missing ratios. Report both loads and coverage.
-The ratio remains a descriptive heuristic, never a predictive indicator or
-causal conclusion.
+Tonnage is `w * r` in kilograms times repetitions. RPE-weighted tonnage
+multiplies this by `RPE / 10`. Both require eligible working sets with
+positive weight and reported repetitions. Only the weighted metric requires
+valid RPE. A zero chronic load leaves both loads available but no ratio.
+
+[Section 8](../indicator-spec.md) assesses `load_spike` using the tonnage
+ratio when allowed. Without a ratio it gives no label. The ratio is a
+descriptive heuristic, never a predictive indicator or a causal conclusion.
