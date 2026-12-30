@@ -7,7 +7,7 @@ citation_keys: ["nobari2022", "zouhal2021"]
 
 # Load monitoring
 
-> Draft: human verification and non-author review are pending. Historical mandatory references remain in SOURCES.md pending confirmation of the issue requirement.
+> Draft: See [source checks](SOURCES.md#fi3-source-checks). Final document review and corpus approval are pending.
 
 ## Coupled and uncoupled ratios
 
@@ -31,22 +31,21 @@ experiment. Its discussion provides context for limitations rather than original
 experimental estimates. Excluding overlapping observations does not, by itself,
 settle the ratio's interpretation.
 
-The project follows
-[indicator specification, section 5](../indicator-spec.md):
-acute means the last seven days, and chronic is the weekly average of the
-preceding 28 days, excluding the acute period. Relative to `as_of`, acute covers
-days 0-6 and chronic days 7-34. Chronic weekly load is chronic total divided by
-4; weeks without training contribute zero. This is distinct from Nobari's
-three-week uncoupled denominator.
+The [project's uncoupled windows, section 5](../indicator-spec.md) use
+`as_of` as day 0. Days 0-6 give acute load and days 7-34 give
+chronic load. Chronic weekly load equals the chronic total divided by four,
+including empty weeks. The acute week contributes nothing to that average.
 
-With kilograms `w` and completed repetitions `r`, tonnage is `w * r` and
-RPE-weighted tonnage is `w * r * RPE / 10`. Valid sets exclude warmups and failed
-sets, require positive weight and reported repetitions, and pass any supplied
-allowed-exercise filter. RPE-weighted tonnage excludes sets with missing RPE;
-ordinary tonnage does not. If chronic load is zero, the ratio is undefined with
-`chronic_zero_ratio_undefined`; acute and chronic loads are still reported.
+By default, `as_of` is the date of the last set valid for the chosen metric.
+If the first valid set is less than 34 days before `as_of`, the result is
+`insufficient_history`. Exactly 34 days is enough. Section 6 checks history
+across all considered working sets, so passing it need not satisfy section 5.
 
-Report acute load, chronic load and the ratio separately, preserving the metric,
-windows and coverage. The ratio remains a descriptive heuristic, never a
-predictive indicator or causal conclusion. No performance explanation follows
-from the ratio alone.
+Tonnage is `w * r` in kilograms times repetitions. RPE-weighted tonnage
+multiplies this by `RPE / 10`. Both require eligible working sets with
+positive weight and reported repetitions. Only the weighted metric requires
+valid RPE. A zero chronic load leaves both loads available but no ratio.
+
+[Section 8](../indicator-spec.md) assesses `load_spike` using the tonnage
+ratio when allowed. Without a ratio it gives no label. The ratio is a
+descriptive heuristic, never a predictive indicator or a causal conclusion.

@@ -7,7 +7,7 @@ citation_keys: ["ralston2017"]
 
 # Training volume
 
-> Draft: human citation verification and non-author review are pending; see SOURCES.md.
+> Draft: See [source checks](SOURCES.md#fi3-source-checks). Final document review and corpus approval are pending.
 
 ## Weekly effective sets and dose response
 
@@ -19,26 +19,28 @@ studies with design differences. It supports a qualified dose-response
 relationship, not an unlimited benefit from adding sets or an individual optimum
 [ralston2017](SOURCES.md#ralston2017).
 
-The project's effective-set count is a separate operational definition in
-[indicator specification, section 4](../indicator-spec.md). Working sets exclude
-warmups and failed sets. Exercise identity must resolve to the exercise database
-and pass the allowed-exercise filter when supplied. Recorded RPE must be at
-least 7; missing RPE counts and raises `no_rpe`. Weight and repetitions are not
-required for counting. Each effective set contributes 1.0 to primary muscles
-and 0.5 to secondary muscles; a muscle listed in both counts as primary only.
-These are project conventions, not validated universal conversion factors.
+The project counts effective sets under
+[indicator specification, section 4](../indicator-spec.md). A working set must
+map to an allowed exercise. Warmups and failed sets are excluded. A valid RPE
+must be at least 7 for the set to count. Missing ratings, including values
+outside `[1, 10]`, count with the `no_rpe` flag. Weight and reps are optional.
+Each set contributes 1.0 to primary muscles and 0.5 to secondary muscles.
+If a muscle appears in both lists, only the primary weight applies.
 
 The research counts sets per exercise, whereas the project reports weighted
 sets per muscle. Those quantities must not be treated as interchangeable.
-Preserve the distinction between an observed weekly count, the eligibility rules
-that produced it, and a configurable comparison band. The configured weekly
-trend band is 0.5 weighted sets: last minus first is up above 0.5, down below
--0.5, otherwise flat, among weeks with sets and using D3's incomplete-week rule.
-That change band does not define insufficient volume.
+Weekly means divide by the number of weeks shown, default six, including empty
+weeks. The separate 0.5-set trend band is not an insufficient-volume cutoff.
 
-The threshold for `insufficient_weekly_volume` remains [TO VERIFY] with its
-owners; no universal minimum is inferred. Missing effort ratings remain visible rather than becoming
-invented ratings. Interpret weekly comparisons alongside consistent exercise
-mapping and logging coverage. Cite the research for its group-level finding,
-and cite the project configuration for any operational cutoff used in an
-individual report.
+The [section 8 volume rule](../indicator-spec.md) applies when section 6
+allows weekly volume analysis. Only primary muscles of allowed exercises
+with an effective set qualify. A low weekly mean can support
+`insufficient_weekly_volume`, but too few logged weeks give `insufficient`
+even when the mean is low. The [configured thresholds](../../configs/indicators.yaml)
+define evidence levels for the project. The study does not establish a
+minimum number of sets for an individual muscle.
+
+Missing effort ratings remain missing. Interpret comparisons alongside exercise
+mapping and logging coverage; cite research for group findings and the project
+specification for its decisions. No count establishes the cause of an
+individual's stalled performance.

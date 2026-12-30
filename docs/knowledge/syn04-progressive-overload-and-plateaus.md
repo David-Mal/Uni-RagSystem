@@ -7,7 +7,7 @@ citation_keys: ["plotkin2022"]
 
 # Progressive overload and plateaus
 
-> Draft: human citation verification and non-author review are pending; see SOURCES.md.
+> Draft: See [source checks](SOURCES.md#fi3-source-checks). Final document review and corpus approval are pending.
 
 ## Progression and interpreting stagnation
 
@@ -20,32 +20,26 @@ adaptations, with uncertainty around differences between outcomes
 approach will resolve every plateau or that fixed load necessarily means fixed
 training demand.
 
-For log analysis, inspect what changed. Stable load with more repetitions differs
-from stable load and repetitions. Lower reported effort at comparable work also
-changes the record's interpretation. One variable is not a complete account of
-performance.
+Progressive overload means increasing training demand. More repetitions at
+the same weight can represent progression even when the load on the bar
+stays flat. The project's `stagnant_load_progression` label instead describes
+the trend in estimated strength across sessions. An unchanged weight alone
+cannot establish stagnation.
 
-The project uses `stagnant_load_progression` for stagnant estimated 1RM alongside
-stable working load, according to
-[architecture plan section 5.6](../milestone2-architecture-and-plan.md). This is
-a hypothesis about an observed pattern, not proof that absent overload caused
-stagnation. The estimated-strength calculation must use eligible data;
-warm-up and failed sets must not contribute to e1RM.
+[Section 2](../indicator-spec.md) uses each session's highest eligible Epley
+estimate for the exercise. The trend measures the fitted weekly change as
+a percentage of the mean estimate. Repetitions matter because they enter
+the estimate alongside weight. A session without an eligible set contributes
+no estimate. Entering zero for it would turn a gap into an apparent decline.
 
-Evaluate the observed pattern only after the project's data-sufficiency check.
-Missing sessions, changes in exercise identity and incomplete repetition or
-effort records can limit what comparisons support. Keep these logging
-limitations separate from the overload hypothesis rather than treating absent
-records as evidence of absent training.
+After [data sufficiency checks, sections 6 and 8](../indicator-spec.md),
+a flat trend across at least six sessions supports the label. Four or five
+flat sessions or a downward trend give weak evidence. An upward trend gives
+no label. Only the focus exercise receives `insufficient` when its trend
+is blocked or the estimate returns an error.
 
-The analysis window in
-[indicator specification, sections 1 and 2](../indicator-spec.md) is six weeks:
-days 0-41 relative to `as_of`. Epley trend uses `100 * slope / mean(session
-estimates)`, in percent per week: above 0.5 is up, below -0.5 is down, and the
-inclusive band between them is flat. A flat estimate alone does not establish
-the final `stagnant_load_progression` hypothesis. Plateau duration and a final
-stable-load/repetition decision rule remain [TO VERIFY] with their owners.
-Describe the observed time window and inputs, retain uncertainty, and abstain
-from unsupported explanations. The cited experiment concerns group outcomes
-under its own protocol, not a deterministic explanation for an individual's
-training history.
+A change in exercise identity or incomplete repetition records can limit
+comparisons. Lower reported effort at comparable work may also change how
+a reader interprets the log. The project rule does not test effort or assign
+a cause to the plateau. The experiment compared groups over eight weeks,
+so its results cannot explain an individual training history.
