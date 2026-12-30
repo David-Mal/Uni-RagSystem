@@ -68,3 +68,37 @@ Human-written golden items use `seed: null`, `generator_model: human` and `gener
 After merge, an id never changes pool, is never removed and is never reused. Adding an entry needs a new
 `manifest_version` and a reviewed PR. The `partition-v1` tag marks the first merged version. This rule is documented
 only and is not enforced in code.
+
+## Leakage audit (P4)
+
+Run by Patrick, locally, with the golden files at hand. The script needs the real embedding model
+(`uv sync --group embed`, pulls in torch). Golden text never leaves the machine and never goes to an LLM session.
+
+```
+python scripts/leakage_audit.py \
+  --train data/training/train.jsonl --train data/training/dev.jsonl --train data/training/red_dev.jsonl \
+  --train data/training/triage_train.jsonl --train data/training/triage_dev.jsonl \
+  --golden data/golden --manifest data/manifests/partition.yaml \
+  --out-drop-ids data/manifests/drop_ids.txt --out-report docs/results/leakage_audit.md --round 1
+```
+
+`--golden` is repeatable and takes a JSONL file (`item_id`, `text`) or a directory (its `messages_*.jsonl`). The pool and
+consumer expected for each training file come from its name (`train`, `dev`, `red_dev`, `triage_train`, `triage_dev`).
+
+Each item is dropped for: exact duplicate, word 3-gram Jaccard >= 0.5, cosine >= 0.9 (all-MiniLM-L6-v2, pinned
+revision) against golden, the same three against the guideline and plan examples (`reference_*`), or a manifest
+violation (`compliance_*`). Outputs: `drop_ids.txt` (`<id>  # <reasons>`) and a counts-only report. Both are safe to
+commit and to show to builders.
+
+Fixed point: audit, then rebuild with `build_training.py` (F4) and `triage.py` (F8), which skip every id in
+`drop_ids.txt` and take the next seed. Audit again with `--round N+1`. Repeat until a run with `--expect-clean` exits 0
+(exit 1: this round drops new items, exit 2: input error). `--expect-clean` is the final run: it needs all five training
+files, each with at least one item, and exits 2 (writing nothing) otherwise. Without it, a subset is allowed and the
+script prints `note: not audited: <stems>`. The drop list is cumulative: earlier ids stay in it,
+because the builders regenerate the same ids from the same seeds. Commit the drop list, the report and the data of the
+last, clean round.
+
+Writing the two outputs: if replacing the second file fails, the first is restored from an in-memory copy and the error is
+reported (exit 2). If the restore fails too, the script says `drop_ids.txt and leakage_audit.md may be inconsistent;
+rerun this round`. A crash or power loss between the two replaces is not covered. The drop list is replaced first, so
+that state is the safe one: a newer cumulative drop list with an older report only makes builders drop more.
