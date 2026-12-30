@@ -1,0 +1,17 @@
+# E5 and E7 launch (plan §7 and §8.1, issue #146). Committed BEFORE the launch; one entry in runs/LAUNCH_LOG.md.
+# Run:      uv run python -m src.eval.agent_runs --config runs/E5_E7_launch.yaml
+# Dry run:  uv run python -m src.eval.agent_runs --config runs/E5_E7_launch.yaml --limit 5 --out-root <scratch dir>
+# Resume:   run the same command again; finished cases are skipped. Changing cases or this file needs a new run_id.
+# Score:    uv run python -m src.eval.agent_score --pred results/E5/<controller>/<run_id>_<tier>/predictions.jsonl \
+#             --truth <tier folder> --ref results/E5/A/<run_id>_<tier>/predictions.jsonl --out <eval folder>
+experiment: E5
+run_id: e5-v1
+golden_freeze_tag: TODO          # tag of the golden logs freeze (#126)
+controllers: [A, "B'", B, C]     # a controller that is not registered is written as skipped (plan §9.2 cut 5 for B')
+register: []                     # modules that register the SLM controllers on import (#120, #121, #122)
+timeout_s: 300                   # per case; a timeout is an error row, the run goes on
+out_root: results
+case_sets:                       # paths relative to the repository root
+  - {dir: data/golden/logs/tier1, tier: tier1}   # TODO: final folder names after #124 / #126
+  - {dir: data/golden/logs/tier2, tier: tier2}
+# E7 uses the same file with experiment: E7, the best controller only, and its own run_id.
