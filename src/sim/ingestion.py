@@ -15,6 +15,19 @@ from .annotations import QualityFlag
 from .indicators import IndicatorSet
 from .opengym import OpenGymMetadata
 
+TRAP_FLAGS = frozenset({"unit_mix", "implausible_rpe", "duplicate_set"})
+NUMERIC_TRAPS = TRAP_FLAGS | {"failed_reps", "out_of_indicator_range_rpe"}
+
+
+def _numeric_traps(rows, flags, source) -> tuple[str, ...]:
+    """Plan §3.4 counts observed events. A zero load alone is normal (§9)."""
+    traps = set(flags) & TRAP_FLAGS
+    if any(r.failed or r.reps == 0 for r in rows):
+        traps.add("failed_reps")
+    if any(r["rpe"] and not 1 <= float(r["rpe"]) <= 10 for r in source):
+        traps.add("out_of_indicator_range_rpe")
+    return tuple(sorted(traps))
+
 
 @dataclass(frozen=True)
 class IngestedScenario:
@@ -81,11 +94,4 @@ def validate_ingestion(
         else:
             flags = ()
             report["gate_scoped_flags"] = []
-    traps = set(report["flags"]) & {"unit_mix", "implausible_weight", "implausible_rpe", "duplicate_set"}
-    if any(r.reps == 0 for r in rows):
-        traps.add("failed_reps")
-    if any(r.weight_kg == 0 for r in rows):
-        traps.add("bodyweight_zero_load")
-    if any(r["rpe"] and not 1 <= float(r["rpe"]) <= 10 for r in source):
-        traps.add("out_of_indicator_range_rpe")
-    return IngestedScenario(rows, flags, tuple(sorted(traps)), report)
+    return IngestedScenario(rows, flags, _numeric_traps(rows, report["flags"], source), report)

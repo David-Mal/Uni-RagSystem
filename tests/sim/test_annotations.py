@@ -67,6 +67,19 @@ def test_provisional_population_keeps_underpowered_focus_and_other_exercises(d12
         EligibilityPolicy().require_final_decision()
 
 
+@pytest.mark.parametrize("linked", [None, PRESS, SQUAT])
+def test_focus_provenance_distinguishes_excluded_link_from_no_link(d12_rows, d12_exercises, thresholds, linked):
+    rows = (*d12_rows(rpe=None), *d12_rows(exercise=SQUAT, sets=5))
+    result = annotate(rows, d12_exercises, thresholds, AnnotationContext("yellow", frozenset({PRESS}), linked))
+    assert result.provenance["focus_selection"] == {
+        "linked_exercise_id": linked, "selected_exercise_id": PRESS,
+        "method": "linked" if linked == PRESS else "most_working_sets_then_alphabetical",
+        "provisional_ineligible_link_fallback": linked == SQUAT,
+    }
+    assert result.provenance["eligibility_policy"]["status"] == "provisional"
+    assert levels(result, "fatigue_accumulation") == [(PRESS, None, "insufficient")]
+
+
 @pytest.mark.parametrize("ratio,expected", ((1.299, None), (1.3, "weak"), (1.499, "weak"), (1.5, "supported"), (2, "supported")))
 def test_load_spike_uncoupled_ratio_boundaries(d12_rows, d12_exercises, thresholds, ratio, expected):
     rows = d12_rows(sets=1, reps=1)

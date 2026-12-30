@@ -129,7 +129,13 @@ def derive_annotations(
     as_of = sufficient["as_of"]
     window = [r for r in scoped if r.working and in_window(r, as_of, 7 * cfg["window"]["analysis_weeks"])]
     counts = Counter(r.exercise_id for r in window if r.exercise_id in eligible)
-    focus = context.linked_exercise_id if context.linked_exercise_id in eligible else min(counts, key=lambda e: (-counts[e], e))
+    linked = context.linked_exercise_id
+    focus = linked if linked in eligible else min(counts, key=lambda e: (-counts[e], e))
+    provenance["focus_selection"] = {
+        "linked_exercise_id": linked, "selected_exercise_id": focus,
+        "method": "linked" if linked in eligible else "most_working_sets_then_alphabetical",
+        "provisional_ineligible_link_fallback": linked is not None and linked not in eligible,
+    }
     book = EvidenceBook()
     for name in ("largest_gap_days", "rpe_logged_sets", "window_working_sets"):
         book.add(name, sufficient[name])

@@ -1,7 +1,7 @@
 # Fi2 simulator and Fi9 Tier 2 generation
 
 Issues: [#25](https://github.com/David-Mal/Uni-RagSystem/issues/25),
-[#125](https://github.com/David-Mal/Uni-RagSystem/issues/125). Technical update: 2026-12-08.
+[#125](https://github.com/David-Mal/Uni-RagSystem/issues/125).
 
 The existing deterministic simulator is preserved. Development generation now selects actual P1 pool inputs,
 generates workouts, applies injections, writes D2/D5-compatible source CSVs and records explicit provenance.
@@ -43,6 +43,12 @@ the window, regardless of its session/comparable-load counts? If a minimum is in
 exercise remain in scope for the D12 `insufficient` exceptions? An approved different rule must update the isolated
 policy and its boundary tests before private generation.
 
+When focus selection runs, `provenance.focus_selection` records the linked and selected IDs and the method.
+An eligible link wins. Without one, the simulator selects the eligible exercise with the most working sets in
+the window, breaking ties alphabetically. If a link was supplied but is ineligible (for example, excluded by
+yellow scope), `provisional_ineligible_link_fallback` is true. This case still needs David's decision on
+[#111](https://github.com/David-Mal/Uni-RagSystem/issues/111). A blocked or fully abstaining run selects no focus.
+
 ## D12 annotation and ground-truth contract
 
 `indicators.py` implements the written calculations independently on the public canonical fields. `annotations.py`
@@ -82,6 +88,13 @@ duplicate and inappropriate references are rejected. No IDs are guessed from the
 `map_evidence_ids` requires a later run's actual inventory and maps semantic (name, exercise_id, muscle) keys; missing
 or ambiguous mappings fail. The public specification does not define cross-run counter ordering. Numeric agreement
 against Patrick's independent implementation is still P12 work.
+
+After [#158](https://github.com/David-Mal/Uni-RagSystem/pull/158) and
+[#159](https://github.com/David-Mal/Uni-RagSystem/pull/159) merge, consolidate the common reference checks in
+`src/sim/schema.py:validate_references` and `src/annotations/d12.py:validate_analysis`. Share label-specific
+value names, scope, ordering and optional evidence rules. Retain the simulator's complete per-run counter check
+and Tier 1's support for a referenced subset of an external inventory. Run both suites against shared positive
+and negative examples before delegating. Neither branch needs to import code from the other before merge.
 
 Reasons follow section 6 check order, with check 5b evaluated only after 5a passes. The specification provides exact
 strings for the empty/matched and RPE examples but does not publish an exhaustive reason-string catalogue. Other
@@ -168,10 +181,16 @@ membership and partition validity do not prove that the injection is detectable.
 increase n if actual annotation quotas fail; do not lower official thresholds or relabel by injection name.
 
 Each annotated case has `.csv`, `.ground-truth.json`, `.simulation.json`; `tier2-batch.json` lists all hashes, counts,
-per-label/evidence and abstention/gate breakdowns, source contract/code/lockfile hashes, runtime versions, selected-pool
+per-label/evidence and abstention/gate breakdowns, source contract/code/lockfile hashes, selected-pool
 membership fingerprint and pending P12 work. The simulation
 sidecar's inner scenario retains the legacy `development_only` marker for its non-evaluation intent record; the
 separate ground-truth envelope and batch state identify the independently computed candidate annotations.
+
+Each simulation sidecar records a `cause_diagnostic` after annotation. It compares realized `injected_causes`
+with distinct candidate labels across all evidence levels. `injected_only` lists causes without a candidate
+label and `candidate_only` lists labels without a matching injection. `analysis_status` records the abstention
+level or `gate_blocked`. A blocked analysis has no candidate labels. These differences are leads for P12 review,
+never automatic relabeling, proof of detectability or inputs to the quota counts.
 
 The pipeline serializes, ingests the actual bytes using the real D5 pipeline/store and explicit matcher, checks
 idempotent re-ingestion, then annotates the actual canonical rows. It never repairs negative traps into acceptable
@@ -182,8 +201,17 @@ without guessing from free-text flag details. Original full-log ingestion result
 Quotas count unique scenarios, once per asserted label even with multiple exercises/muscles. All D12-defined evidence
 levels count toward that label and are also reported separately. Abstention means full or partial analysis abstention;
 red/unreadable outcomes are reported separately. Confounders require an actual asserted confounder label. Numeric traps
-require observed canonical/source facts or actual D5 flags, not requested pattern names. Missing RPE alone is not
-promoted to a numeric trap. Final minima are 150 total, 20 per label, 30 abstentions, 20 confounders, 20 numeric traps.
+follow plan §3.4. A scenario counts once if it contains a failed set (`reps == 0` or `failed == true` even with
+positive reps), mixed units, a duplicate set or an outlier RPE. Positive reps with `set_type=failure` alone,
+ordinary zero-load bodyweight sets, missing RPE and a weight outlier alone do not count. An implausible weight
+still supplies logging-quality evidence. Final minima are 150 total, 20 per label, 30 abstentions, 20 confounders
+and 20 numeric traps.
+
+Public text contracts, simulator code and the lockfile are hashed after replacing CRLF with LF. Other byte
+changes, including trailing whitespace and a missing final newline, change the digest. The CLI prints Python and
+dependency versions for the operator's run log. Versions stay outside the reproducible batch. Keep the same
+locked dependencies and authorized inputs when rebuilding. A runtime difference that changes output bytes
+still fails validation. No newline conversion applies to generated artifacts.
 
 All final minima are enforced on validated candidate annotations. Inventory, schema, evidence, unique IDs/seeds,
 CSV bindings and hashes must pass. `--validate-batch` recalculates through D5 and D12 and compares every artifact byte;
@@ -192,6 +220,17 @@ establish semantic truth. Existing output is never overwritten; a complete manif
 write is incomplete and fails validation. Nothing here certifies an actual final batch that has not been generated.
 
 ## Acceptance and P12 handoff
+
+Keep the generated directory immutable. A successful `--validate-batch` verifies the original candidate export
+only. Patrick records P12 decisions in a separate restricted file **outside** that directory, bound to the batch
+manifest hash and scenario IDs. Record keep/drop/relabel decisions, reasons, adjudicated labels and reviewer.
+Recount quotas on the retained, adjudicated set and resolve any shortfalls before approval or freeze. Preserve
+the original artifacts and the decision record separately.
+
+For the blind audit (at least 20% for both annotators), the coordinator must replace raw IDs with fresh opaque
+aliases and shuffle the sample. The number in `tier2-NNNNNN` reveals the family through round-robin assignment.
+Remove raw IDs from filenames and contents. Withhold the private alias map, seeds, cluster IDs, simulation
+sidecars, candidate labels and adjudication records. Rejoin submissions only after both auditors lock their labels.
 
 | Requirement | Current technical support | Remaining real-world evidence/action |
 |---|---|---|
@@ -373,31 +412,27 @@ These tests establish compatibility for the tested synthetic cases. The developm
 each output batch: its manifest explicitly records `ingestion_validation: not_run_by_exporter`. Test-suite success
 must not be substituted for per-batch validation, final annotations or verification against real application exports.
 
-## Current validation, 2026-12-08
+## Public synthetic validation
 
-Final local Windows run: Python 3.11.18, pytest 9.2.0, Ruff 0.17.6; existing dependencies, no dependency-file changes.
-The following pytest arguments were executed through an external temporary runtime guard (not committed). The guard
-also covered CLI subprocesses, blocked network/restricted data/protected numerical imports, and retained only the
-previously authorized normal D5 import chain, including the shared `src.tools.common.Value` model. No protected source
-was inspected and no production/controller/reference numerical result was used as expected ground truth.
+The Windows simulator suite uses Python 3.11.18, pytest 9.2.0 and Ruff 0.17.6. It supplies isolated public
+fixtures to the real D5 ingestion boundary. No production or reference numerical results supply expected labels.
 
 ```powershell
-python -B -m pytest tests/sim -q -p no:cacheprovider --confcutdir=tests -ra
+python -B -m pytest tests/sim -q -p no:cacheprovider -rP
 python -B -m ruff check --no-cache src/sim tests/sim scripts/generate_tier2.py
 git diff --check
 ```
 
-The actual pytest invocation also selected an isolated temporary base directory and temporary JUnit report. Results:
-
-- **306 passed, 0 failures, 0 errors, 0 skipped**, 57.28 seconds. This includes the four existing real ingestion
+- **317 passed, 0 failures, 0 errors, 0 skipped**. This includes the four existing real ingestion
   round trips, prior deterministic/OpenGym/partition tests, all seven D12 rules, evidence/scoping/abstention boundaries,
   template metadata/bindings, scoped ingest flags, quota failures, malformed/missing evidence and deterministic rebuilds.
-- Ruff and `git diff --check`: passed. Explicit checks also covered new/untracked files' whitespace, terminal newlines,
-  Python syntax, file scope and absence of protected algorithm imports.
+- Ruff and `git diff --check` passed. Regression cases cover LF/CRLF contract hashing, changed contract content,
+  simulated runtime version differences, manifest whitespace and altered CSV bytes.
 - Two complete preparations of an isolated **public synthetic 150-case fixture** were byte-identical. Both used real
   D5 ingestion and idempotent re-ingestion for every CSV. Five clusters, 1,590 sessions, 1,620 source rows, 1,590 canonical
   sets (30 intentional duplicates removed). All actual exercise names resolved through the explicit D7 matcher.
-- Fixture abstention: **30 partial, 120 none, 0 full**; confounder labels: 30; observed numeric traps: 30. The label
+- Fixture abstention: **30 partial, 120 none, 0 full**. Confounder labels: 30. All **30 numeric-trap scenarios**
+  had a D5-confirmed duplicate set. No zero-load set contributed to the quota. The label
   counts below count unique cases, with evidence breakdowns retained to prevent an insufficient label being mistaken
   for supported evidence.
 
@@ -415,7 +450,7 @@ The fixture uses isolated synthetic P1 entries and conspicuously synthetic publi
 The golden write API rejects its fixture authorship. Tampered/missing artifacts and changed annotation references
 were rejected; deterministic rebuild compared every artifact byte. These fixture quotas are **not final golden quotas**.
 
-A separate actual-public-P1 development CLI smoke used dev seed 20000, one public dev template, six scenarios,
+An earlier development CLI smoke test (2026-12-08) used dev seed 20000, one public dev template, six scenarios,
 96 sessions and 288 source/canonical sets. Two exports were byte-identical and `--validate-batch` successfully rebuilt
 through D5. All six had volume/fatigue/stagnation labels and no abstention, confounder or numeric-trap labels; exact
 final quota shortfalls were reported. No private templates were loaded. Temporary smoke outputs were removed.

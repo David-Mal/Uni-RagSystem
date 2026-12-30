@@ -8,10 +8,8 @@ from collections import Counter
 from collections.abc import Mapping
 from dataclasses import dataclass, replace
 import hashlib
-from importlib.metadata import version
 import json
 from pathlib import Path
-import platform
 from types import MappingProxyType
 
 from src.datagen.partition import Partition
@@ -20,7 +18,7 @@ from .annotations import AnnotationContext, derive_annotations
 from .config import DevelopmentConfig, _object, _unique_object
 from .eligibility import EligibilityPolicy
 from .indicators import load_thresholds
-from .ingestion import validate_ingestion
+from .ingestion import NUMERIC_TRAPS, validate_ingestion
 from .opengym import serialize_opengym
 from .partitioning import GENERATOR_MODEL
 from .quotas import QuotaRequirements, count_quotas, quota_shortfalls, validate_quotas
@@ -66,7 +64,22 @@ def contract_hashes(repository_root: Path) -> dict[str, str]:
         "pyproject.toml", "uv.lock",
     )]
     paths.extend(sorted((repository_root / "src/sim").glob("*.py")))
-    return {p.relative_to(repository_root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}
+    # Normalize checkout line endings only. Generated files always use raw bytes.
+    return {
+        p.relative_to(repository_root).as_posix(): hashlib.sha256(p.read_bytes().replace(b"\r\n", b"\n")).hexdigest()
+        for p in paths
+    }
+
+
+def _cause_diagnostic(injected: tuple[str, ...] | list[str], truth: GroundTruth) -> dict:
+    """Compare realized injections with candidate labels only after annotation."""
+    causes = set(injected)
+    labels = set() if truth.analysis is None else {h.hypothesis_label.value for h in truth.analysis.hypotheses}
+    return {
+        "injected_only": sorted(causes - labels),
+        "candidate_only": sorted(labels - causes),
+        "analysis_status": "gate_blocked" if truth.analysis is None else truth.analysis.abstention.abstain,
+    }
 
 
 @dataclass(frozen=True)
@@ -202,6 +215,7 @@ def prepare_annotated_export(
         files[identifier + ".simulation.json"] = json_bytes({
             "scenario": replace(scenario, expected_annotations=truth,
                                 annotation_specification="indicator-spec v1.2/D12; simulator candidate, not P12 validation").to_dict(),
+            "cause_diagnostic": _cause_diagnostic(scenario.injected_causes, truth),
             "ingestion": dict(ingested.report), "context": {
                 "gate": context.gate, "allowed_exercise_ids": None if context.allowed_exercise_ids is None else sorted(context.allowed_exercise_ids),
                 "linked_exercise_id": context.linked_exercise_id, "no_verified_claim": context.no_verified_claim,
@@ -219,7 +233,6 @@ def prepare_annotated_export(
             "pool": pool, "seed_range": partition.seed_range(pool),
             **{section: partition.members(section, pool) for section in ("personas", "scenario_templates", "phrasing_families")},
         })).hexdigest(),
-        "runtime": {"python": platform.python_version(), **{name: version(name) for name in ("duckdb", "pydantic", "PyYAML")}},
         "generator_model": GENERATOR_MODEL, "generator_version": GENERATOR_VERSION,
         "quotas": counts.to_dict(), "quota_shortfalls": quota_shortfalls(counts, required),
         "quota_requirements": vars(required), "per_label_evidence_counts": dict(sorted(evidence_counts.items())),
@@ -263,7 +276,9 @@ def validate_artifacts(files: Mapping[str, bytes], *, require_quotas: bool = Tru
         csv_hash = hashlib.sha256(files[truth.scenario_id + ".csv"]).hexdigest()
         if truth.provenance["csv_sha256"] != csv_hash:
             raise ValueError("annotation does not bind to its actual CSV")
-        if truth.has_numeric_trap != bool(truth.provenance.get("numeric_traps")):
+        traps = truth.provenance.get("numeric_traps")
+        if (not isinstance(traps, tuple) or any(not isinstance(t, str) or t not in NUMERIC_TRAPS for t in traps)
+                or truth.has_numeric_trap != bool(traps)):
             raise ValueError("numeric trap lacks observed provenance")
         confounder = truth.analysis is not None and any(h.hypothesis_label == "confounder_present" for h in truth.analysis.hypotheses)
         if truth.has_confounder != confounder:
@@ -271,6 +286,11 @@ def validate_artifacts(files: Mapping[str, bytes], *, require_quotas: bool = Tru
         simulation = json.loads(files[truth.scenario_id + ".simulation.json"])
         if simulation["scenario"]["expected_annotations"] != truth.to_dict() or simulation["scenario"]["seed"] != truth.seed:
             raise ValueError("simulation sidecar and D12 ground truth disagree")
+        injected = simulation["scenario"].get("injected_causes")
+        if not isinstance(injected, list) or not all(isinstance(label, str) for label in injected):
+            raise ValueError("invalid injection inventory")
+        if simulation.get("cause_diagnostic") != _cause_diagnostic(injected, truth):
+            raise ValueError("cause diagnostic disagrees with injections or candidate labels")
     counts = validate_quotas(truths, requirements) if require_quotas else count_quotas(truths)
     if counts.to_dict() != summary["quotas"]:
         raise ValueError("quota summary does not match annotations")

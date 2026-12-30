@@ -1,7 +1,9 @@
 """Deterministic public development and private human-operated Tier 2 generation."""
 
 import argparse
+from importlib.metadata import version
 from pathlib import Path
+import platform
 import sys
 from typing import Sequence
 
@@ -60,6 +62,9 @@ def main(argv: Sequence[str] | None = None, *, repository_root: Path | None = No
         config = load_simulation_config(args.config, pool="golden") if not args.development else load_development_config(args.config)
         partition = load_partition(args.partition or root / "data/manifests/partition.yaml")
         if args.annotations is not None:
+            # Keep machine-specific information out of the byte-verified inventory.
+            dependencies = " ".join(f"{name}={version(name)}" for name in ("duckdb", "pydantic", "PyYAML"))
+            print(f"Runtime (informational): Python={platform.python_version()} {dependencies}")
             annotations = load_annotation_inputs(args.annotations)
             if not args.development:
                 annotations.eligibility.require_final_decision()
